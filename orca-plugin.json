@@ -1,9 +1,9 @@
 {
   "manifestVersion": 2,
   "id": "pixel-bot-office",
-  "name": "像素办公室 / Pixel Office",
+  "name": "Pixel Office",
   "version": "0.1.0",
-  "description": "实时自动刷新的像素办公室看板：动态发现群组、Bot、任务单与工作区，左下角状态条 + 右侧像素办公室面板。/ Live auto-refreshing Pixel Office board: discovers groups, bots, tasks and workspaces dynamically, with a status bar item and a side panel.",
+  "description": "Live auto-refreshing Pixel Office board: dynamically discovers groups, bots, tasks and workspaces, with a status bar item and a side panel. The panel UI automatically follows English and Chinese.",
   "engines": {
     "orca": ">=1.4.300"
   },
@@ -14,7 +14,7 @@
     "panels": [
       {
         "id": "office",
-        "title": "像素办公室 / Pixel Office",
+        "title": "Pixel Office",
         "icon": "bot",
         "entry": "src/panel/index.html",
         "ui": "html",
@@ -24,22 +24,22 @@
     "statusBarItems": [
       {
         "id": "office-status",
-        "text": "办公室同步中... / Syncing...",
+        "text": "Syncing office...",
         "icon": "bot",
         "tone": "neutral",
         "alignment": "left",
-        "tooltip": "点击展开右侧像素办公室实时看板 / Click to open the live Pixel Office board",
+        "tooltip": "Click to open the live Pixel Office board",
         "command": "pixel-bot-office.open"
       }
     ],
     "commands": [
       {
         "id": "pixel-bot-office.open",
-        "title": "打开像素办公室 / Open Pixel Office"
+        "title": "Open Pixel Office"
       },
       {
         "id": "pixel-bot-office.refresh",
-        "title": "立即刷新像素办公室 / Refresh Pixel Office"
+        "title": "Refresh Pixel Office"
       }
     ],
     "keybindings": [
@@ -66,8 +66,8 @@
     "settings": [
       {
         "key": "refreshIntervalSec",
-        "title": "自动刷新间隔（秒）/ Refresh interval (s)",
-        "description": "像素办公室自动采集并推送状态的间隔秒数（5–120）。/ Seconds between automatic office collections and pushes (5–120).",
+        "title": "Refresh interval (s)",
+        "description": "Seconds between automatic Pixel Office collections and status pushes (5–120).",
         "type": "integer",
         "default": 10,
         "minimum": 5,
@@ -75,8 +75,8 @@
       },
       {
         "key": "hideInactiveGroupsDays",
-        "title": "隐藏不活跃群组天数 / Hide inactive groups (days)",
-        "description": "超过 N 天无活动的群组将自动从办公室房间中隐藏（1–90）。/ Groups inactive for more than N days are hidden from office rooms (1–90).",
+        "title": "Hide inactive groups (days)",
+        "description": "Groups inactive for more than N days are automatically hidden from office rooms (1–90).",
         "type": "integer",
         "default": 7,
         "minimum": 1,

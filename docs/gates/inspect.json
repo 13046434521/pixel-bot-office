@@ -8,7 +8,7 @@
     "errors": [],
     "plugin": {
       "pluginKey": "local.pixel-bot-office",
-      "name": "像素办公室 / Pixel Office",
+      "name": "Pixel Office",
       "version": "0.1.0",
       "needsApproval": true,
       "grants": {
@@ -35,15 +35,15 @@
         "contributions": [
           {
             "kind": "panels",
-            "name": "像素办公室 / Pixel Office"
+            "name": "Pixel Office"
           },
           {
             "kind": "commands",
-            "name": "打开像素办公室 / Open Pixel Office"
+            "name": "Open Pixel Office"
           },
           {
             "kind": "commands",
-            "name": "立即刷新像素办公室 / Refresh Pixel Office"
+            "name": "Refresh Pixel Office"
           },
           {
             "kind": "events",
@@ -68,13 +68,13 @@
           },
           {
             "kind": "statusBarItems",
-            "name": "办公室同步中... / Syncing..."
+            "name": "Syncing office..."
           }
         ]
       }
     },
-    "contentHash": "c82ce5d52582e6f0d5aefa6576a525ee36c9d3c417d083fa99643affcf34b1e3",
+    "contentHash": "b00054ca6d80e32f56f970336ef96afbb15f2d9a375b8be45eece8bccb330be8",
     "fileCount": 49,
-    "totalBytes": 1323538
+    "totalBytes": 1325042
   }
 }

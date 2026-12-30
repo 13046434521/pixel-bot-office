@@ -2,213 +2,219 @@ TAP version 13
 # Subtest: discovers groups dynamically by shared title and falls back to solo studio
 ok 1 - discovers groups dynamically by shared title and falls back to solo studio
   ---
-  duration_ms: 3.1841
+  duration_ms: 5.4881
   type: 'test'
   ...
 # Subtest: aggregates bot status with needs_you > working > waiting > idle priority
 ok 2 - aggregates bot status with needs_you > working > waiting > idle priority
   ---
-  duration_ms: 0.9852
+  duration_ms: 1.7485
   type: 'test'
   ...
 # Subtest: synthesizes the 3-line blackboard using needs_you > waiting > working priority
 ok 3 - synthesizes the 3-line blackboard using needs_you > waiting > working priority
   ---
-  duration_ms: 2.1208
+  duration_ms: 3.2812
   type: 'test'
   ...
 # Subtest: filters long-inactive groups by hideInactiveGroupsDays and moves their bots to solo
 ok 4 - filters long-inactive groups by hideInactiveGroupsDays and moves their bots to solo
   ---
-  duration_ms: 0.7221
+  duration_ms: 0.8591
   type: 'test'
   ...
 # Subtest: degrades gracefully when individual subcommands fail and records warnings
 ok 5 - degrades gracefully when individual subcommands fail and records warnings
   ---
-  duration_ms: 0.6243
+  duration_ms: 0.7675
   type: 'test'
   ...
 # Subtest: passes XSS-sensitive text through unchanged and caps warning count
 ok 6 - passes XSS-sensitive text through unchanged and caps warning count
   ---
-  duration_ms: 0.3266
+  duration_ms: 0.4107
   type: 'test'
   ...
 # Subtest: keeps CLI argv shell-free, bounds concurrency at 4 and keeps snapshots compact
 ok 7 - keeps CLI argv shell-free, bounds concurrency at 4 and keeps snapshots compact
   ---
-  duration_ms: 134.162
+  duration_ms: 143.419
   type: 'test'
   ...
 # Subtest: extracts chatId, homeChatId, lastChatId and groupChats for one-click jumps
 ok 8 - extracts chatId, homeChatId, lastChatId and groupChats for one-click jumps
   ---
-  duration_ms: 0.6692
+  duration_ms: 0.6672
   type: 'test'
   ...
 # Subtest: fills activitySummary only for working bots and degrades silently on read failure
 ok 9 - fills activitySummary only for working bots and degrades silently on read failure
   ---
-  duration_ms: 0.7227
+  duration_ms: 0.6843
   type: 'test'
   ...
 # Subtest: renders English snapshot copy with no residual Chinese when language is en
 ok 10 - renders English snapshot copy with no residual Chinese when language is en
   ---
-  duration_ms: 0.7856
+  duration_ms: 0.7851
   type: 'test'
   ...
 # Subtest: panel dictionaries cover every data-i18n/t() key and English copy has no CJK
 ok 11 - panel dictionaries cover every data-i18n/t() key and English copy has no CJK
   ---
-  duration_ms: 4.0026
+  duration_ms: 4.5282
   type: 'test'
   ...
 # Subtest: panel and worker locale copy has no mixed Chinese/English slash labels
 ok 12 - panel and worker locale copy has no mixed Chinese/English slash labels
   ---
-  duration_ms: 1.4262
+  duration_ms: 1.5001
   type: 'test'
   ...
 # Subtest: footer copy stays compact and door hint is first-visit only with dismiss persistence
 ok 13 - footer copy stays compact and door hint is first-visit only with dismiss persistence
   ---
-  duration_ms: 0.8082
+  duration_ms: 1.8111
   type: 'test'
   ...
 # Subtest: view mode persists manual pixel/compact choice and only falls back to auto when unset
 ok 14 - view mode persists manual pixel/compact choice and only falls back to auto when unset
   ---
-  duration_ms: 0.4489
+  duration_ms: 1.2548
   type: 'test'
   ...
 # Subtest: manifest keeps capabilities and settings without a language item
 ok 15 - manifest keeps capabilities and settings without a language item
   ---
-  duration_ms: 0.2014
+  duration_ms: 0.3973
+  type: 'test'
+  ...
+# Subtest: manifest static chrome copy is English-only with no mixed slash labels
+ok 16 - manifest static chrome copy is English-only with no mixed slash labels
+  ---
+  duration_ms: 1.5601
   type: 'test'
   ...
 # Subtest: HTML panel keeps sandbox hygiene: no external URLs, no 100vh, no innerHTML or console calls
-ok 16 - HTML panel keeps sandbox hygiene: no external URLs, no 100vh, no innerHTML or console calls
+ok 17 - HTML panel keeps sandbox hygiene: no external URLs, no 100vh, no innerHTML or console calls
   ---
-  duration_ms: 3.881
+  duration_ms: 3.3472
   type: 'test'
   ...
 # Subtest: bundled avatar thumbnails are valid 128x128 PNGs with bounded size
-ok 17 - bundled avatar thumbnails are valid 128x128 PNGs with bounded size
+ok 18 - bundled avatar thumbnails are valid 128x128 PNGs with bounded size
   ---
-  duration_ms: 3.1227
+  duration_ms: 3.2264
   type: 'test'
   ...
 # Subtest: office.snapshot/office.refresh return snapshots, persist lastSnapshot and update status bar
-ok 18 - office.snapshot/office.refresh return snapshots, persist lastSnapshot and update status bar
+ok 19 - office.snapshot/office.refresh return snapshots, persist lastSnapshot and update status bar
   ---
-  duration_ms: 9.0385
+  duration_ms: 9.4838
   type: 'test'
   ...
 # Subtest: office.avatar serves a bounded local avatar and rejects missing / oversized files
-ok 19 - office.avatar serves a bounded local avatar and rejects missing / oversized files
+ok 20 - office.avatar serves a bounded local avatar and rejects missing / oversized files
   ---
-  duration_ms: 1.4035
+  duration_ms: 1.4484
   type: 'test'
   ...
 # Subtest: events are debounced into a single refresh after 0.4s
-ok 20 - events are debounced into a single refresh after 0.4s
+ok 21 - events are debounced into a single refresh after 0.4s
   ---
-  duration_ms: 5.7826
+  duration_ms: 5.9704
   type: 'test'
   ...
 # Subtest: concurrent refreshes stay single-flight and trigger at most one rerun
-ok 21 - concurrent refreshes stay single-flight and trigger at most one rerun
+ok 22 - concurrent refreshes stay single-flight and trigger at most one rerun
   ---
-  duration_ms: 47.0393
+  duration_ms: 44.0135
   type: 'test'
   ...
 # Subtest: status bar text stays within 64 chars and tones follow needs_you / working / clear / warning
-ok 22 - status bar text stays within 64 chars and tones follow needs_you / working / clear / warning
+ok 23 - status bar text stays within 64 chars and tones follow needs_you / working / clear / warning
   ---
-  duration_ms: 0.6273
+  duration_ms: 0.6752
   type: 'test'
   ...
 # Subtest: office.snapshot posts stay below 256 KiB and contain no avatar base64 payloads
-ok 23 - office.snapshot posts stay below 256 KiB and contain no avatar base64 payloads
+ok 24 - office.snapshot posts stay below 256 KiB and contain no avatar base64 payloads
   ---
-  duration_ms: 3.078
+  duration_ms: 3.2077
   type: 'test'
   ...
 # Subtest: commands open the office panel with a discovered plugin key and refresh returns stats
-ok 24 - commands open the office panel with a discovered plugin key and refresh returns stats
+ok 25 - commands open the office panel with a discovered plugin key and refresh returns stats
   ---
-  duration_ms: 2.9122
+  duration_ms: 2.917
   type: 'test'
   ...
 # Subtest: deactivate clears the interval timer, pending debounce and subscriptions
-ok 25 - deactivate clears the interval timer, pending debounce and subscriptions
+ok 26 - deactivate clears the interval timer, pending debounce and subscriptions
   ---
-  duration_ms: 24.4877
+  duration_ms: 25.214
   type: 'test'
   ...
 # Subtest: CLI runner resolves paths in priority order and enforces the 8s timeout option
-ok 26 - CLI runner resolves paths in priority order and enforces the 8s timeout option
+ok 27 - CLI runner resolves paths in priority order and enforces the 8s timeout option
   ---
-  duration_ms: 0.7102
+  duration_ms: 0.7555
   type: 'test'
   ...
 # Subtest: office.openChat runs argv bot chats open and returns readable errors without throwing
-ok 27 - office.openChat runs argv bot chats open and returns readable errors without throwing
+ok 28 - office.openChat runs argv bot chats open and returns readable errors without throwing
   ---
-  duration_ms: 2.7459
+  duration_ms: 2.9622
   type: 'test'
   ...
 # Subtest: office.openChat activates bot workspace via deep link before opening chat tab
-ok 28 - office.openChat activates bot workspace via deep link before opening chat tab
+ok 29 - office.openChat activates bot workspace via deep link before opening chat tab
   ---
-  duration_ms: 0.9269
+  duration_ms: 0.9465
   type: 'test'
   ...
 # Subtest: office.openChat reports failure honestly and never opens tab when workspace cannot switch
-ok 29 - office.openChat reports failure honestly and never opens tab when workspace cannot switch
+ok 30 - office.openChat reports failure honestly and never opens tab when workspace cannot switch
   ---
-  duration_ms: 1.0297
+  duration_ms: 0.9509
   type: 'test'
   ...
 # Subtest: office.activity filters bot sessions, prefers working, maps tool/message entries
-ok 30 - office.activity filters bot sessions, prefers working, maps tool/message entries
+ok 31 - office.activity filters bot sessions, prefers working, maps tool/message entries
   ---
-  duration_ms: 1.5455
+  duration_ms: 1.2296
   type: 'test'
   ...
 # Subtest: office.activity falls back to title match, honors empty session lists and read failures
-ok 31 - office.activity falls back to title match, honors empty session lists and read failures
+ok 32 - office.activity falls back to title match, honors empty session lists and read failures
   ---
-  duration_ms: 1.537
+  duration_ms: 2.0601
   type: 'test'
   ...
 # Subtest: language helpers map auto locales with zh-CN fallback
-ok 32 - language helpers map auto locales with zh-CN fallback
+ok 33 - language helpers map auto locales with zh-CN fallback
   ---
-  duration_ms: 11.5497
+  duration_ms: 11.7772
   type: 'test'
   ...
 # Subtest: worker environment locale drives collector, status bar, commands and failure copy
-ok 33 - worker environment locale drives collector, status bar, commands and failure copy
+ok 34 - worker environment locale drives collector, status bar, commands and failure copy
   ---
-  duration_ms: 74.4603
+  duration_ms: 73.3124
   type: 'test'
   ...
 # Subtest: office.activity and office.openChat localize explicit/configured language copy
-ok 34 - office.activity and office.openChat localize explicit/configured language copy
+ok 35 - office.activity and office.openChat localize explicit/configured language copy
   ---
-  duration_ms: 1.0161
+  duration_ms: 1.1284
   type: 'test'
   ...
-1..34
-# tests 34
+1..35
+# tests 35
 # suites 0
-# pass 34
+# pass 35
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 443.5019
+# duration_ms 510.1429

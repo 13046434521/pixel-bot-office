@@ -22,6 +22,7 @@ interface Manifest {
   description: string
   contributes: {
     panels: Array<{ id: string; title: string }>
+    statusBarItems: Array<{ id: string; text?: string; tooltip?: string }>
     commands: Array<{ id: string; title: string }>
     settings: ManifestSetting[]
   }
@@ -201,4 +202,34 @@ test('manifest keeps capabilities and settings without a language item', () => {
     ['workspace:read', 'agent:read', 'settings:own', 'storage:own']
   )
   assert.ok(MANIFEST.name.trim().length > 0)
+})
+
+test('manifest static chrome copy is English-only with no mixed slash labels', () => {
+  const visible: string[] = [MANIFEST.name, MANIFEST.description]
+  for (const panel of MANIFEST.contributes.panels) visible.push(panel.title)
+  for (const item of MANIFEST.contributes.statusBarItems) {
+    if (item.text) visible.push(item.text)
+    if (item.tooltip) visible.push(item.tooltip)
+  }
+  for (const command of MANIFEST.contributes.commands) visible.push(command.title)
+  for (const setting of MANIFEST.contributes.settings) {
+    visible.push(setting.title)
+    if (setting.description) visible.push(setting.description)
+  }
+  assert.equal(MANIFEST.name, 'Pixel Office')
+  for (const panel of MANIFEST.contributes.panels) assert.equal(panel.title, 'Pixel Office')
+  assert.deepEqual(
+    MANIFEST.contributes.commands.map((command) => command.title),
+    ['Open Pixel Office', 'Refresh Pixel Office']
+  )
+  assert.match(MANIFEST.description, /English and Chinese/)
+  for (const value of visible) {
+    assert.equal(CJK_OR_FULLWIDTH_RE.test(value), false, `manifest copy has CJK/fullwidth: ${value}`)
+    assert.equal(value.includes(' / '), false, `manifest copy has a slash pair: ${value}`)
+    assert.equal(/\w\s*\/\s*\w/.test(value), false, `manifest copy has a slash pair: ${value}`)
+  }
+  // The inner panel still switches languages while Orca chrome stays English.
+  const panel = loadPanelDictionary()
+  assert.equal(panel['zh-CN']['app.title'], '像素办公室')
+  assert.equal(panel['en']['app.title'], 'Pixel Office')
 })
