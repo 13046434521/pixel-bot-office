@@ -1,0 +1,80 @@
+{
+  "ok": true,
+  "result": {
+    "path": "G:\\OrcaPlugins\\pixel-bot-office",
+    "file": "G:\\OrcaPlugins\\pixel-bot-office\\orca-plugin.json",
+    "kind": "plugin",
+    "valid": true,
+    "errors": [],
+    "plugin": {
+      "pluginKey": "local.pixel-bot-office",
+      "name": "像素办公室",
+      "version": "0.1.0",
+      "needsApproval": true,
+      "grants": {
+        "execution": "trusted-worker",
+        "executionDescription": "Runs its own code in a separate Node.js process on the Orca host, with your user account’s access to that machine.",
+        "capabilities": [
+          {
+            "kind": "workspace:read",
+            "description": "Read your projects and workspaces (names, branches, paths and agent status) and the terminals in them, and get notified when they change"
+          },
+          {
+            "kind": "agent:read",
+            "description": "Get notified when agent status changes"
+          },
+          {
+            "kind": "settings:own",
+            "description": "Read and change the plugin's own settings"
+          },
+          {
+            "kind": "storage:own",
+            "description": "Store data in the plugin's own storage folder"
+          }
+        ],
+        "contributions": [
+          {
+            "kind": "panels",
+            "name": "像素办公室"
+          },
+          {
+            "kind": "commands",
+            "name": "打开像素办公室"
+          },
+          {
+            "kind": "commands",
+            "name": "立即刷新像素办公室"
+          },
+          {
+            "kind": "events",
+            "name": "agent.status.changed"
+          },
+          {
+            "kind": "events",
+            "name": "workspace.changed"
+          },
+          {
+            "kind": "events",
+            "name": "workspace.created"
+          },
+          {
+            "kind": "events",
+            "name": "workspace.removed"
+          },
+          {
+            "kind": "keybindings",
+            "name": "Mod+Shift+O",
+            "detail": "pixel-bot-office.open"
+          },
+          {
+            "kind": "statusBarItems",
+            "name": "办公室同步中..."
+          }
+        ]
+      }
+    },
+    "contentHash": "3fb3f95a9042afb371190e98fb28a1498c17c579a6d89f094327d50b99ebe29e",
+    "fileCount": 44,
+    "totalBytes": 592068
+  }
+}

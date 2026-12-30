@@ -1,0 +1,120 @@
+$ orca plugin test G:\OrcaPlugins\pixel-bot-office --json
+TAP version 13
+# Subtest: discovers groups dynamically by shared title and falls back to solo studio
+ok 1 - discovers groups dynamically by shared title and falls back to solo studio
+  ---
+  duration_ms: 2.5259
+  type: 'test'
+  ...
+# Subtest: aggregates bot status with needs_you > working > waiting > idle priority
+ok 2 - aggregates bot status with needs_you > working > waiting > idle priority
+  ---
+  duration_ms: 0.6842
+  type: 'test'
+  ...
+# Subtest: synthesizes the 3-line blackboard using needs_you > waiting > working priority
+ok 3 - synthesizes the 3-line blackboard using needs_you > waiting > working priority
+  ---
+  duration_ms: 0.9624
+  type: 'test'
+  ...
+# Subtest: filters long-inactive groups by hideInactiveGroupsDays and moves their bots to solo
+ok 4 - filters long-inactive groups by hideInactiveGroupsDays and moves their bots to solo
+  ---
+  duration_ms: 0.3609
+  type: 'test'
+  ...
+# Subtest: degrades gracefully when individual subcommands fail and records warnings
+ok 5 - degrades gracefully when individual subcommands fail and records warnings
+  ---
+  duration_ms: 0.4562
+  type: 'test'
+  ...
+# Subtest: passes XSS-sensitive text through unchanged and caps warning count
+ok 6 - passes XSS-sensitive text through unchanged and caps warning count
+  ---
+  duration_ms: 0.2236
+  type: 'test'
+  ...
+# Subtest: keeps CLI argv shell-free, bounds concurrency at 4 and keeps snapshots compact
+ok 7 - keeps CLI argv shell-free, bounds concurrency at 4 and keeps snapshots compact
+  ---
+  duration_ms: 105.7276
+  type: 'test'
+  ...
+# Subtest: HTML panel keeps sandbox hygiene: no external URLs, no 100vh, no innerHTML or console calls
+ok 8 - HTML panel keeps sandbox hygiene: no external URLs, no 100vh, no innerHTML or console calls
+  ---
+  duration_ms: 2.1026
+  type: 'test'
+  ...
+# Subtest: bundled avatar thumbnails are valid 128x128 PNGs with bounded size
+ok 9 - bundled avatar thumbnails are valid 128x128 PNGs with bounded size
+  ---
+  duration_ms: 2.2919
+  type: 'test'
+  ...
+# Subtest: office.snapshot/office.refresh return snapshots, persist lastSnapshot and update status bar
+ok 10 - office.snapshot/office.refresh return snapshots, persist lastSnapshot and update status bar
+  ---
+  duration_ms: 8.5753
+  type: 'test'
+  ...
+# Subtest: office.avatar serves a bounded local avatar and rejects missing / oversized files
+ok 11 - office.avatar serves a bounded local avatar and rejects missing / oversized files
+  ---
+  duration_ms: 1.1654
+  type: 'test'
+  ...
+# Subtest: events are debounced into a single refresh after 1.5s
+ok 12 - events are debounced into a single refresh after 1.5s
+  ---
+  duration_ms: 17.7305
+  type: 'test'
+  ...
+# Subtest: concurrent refreshes stay single-flight and trigger at most one rerun
+ok 13 - concurrent refreshes stay single-flight and trigger at most one rerun
+  ---
+  duration_ms: 32.0959
+  type: 'test'
+  ...
+# Subtest: status bar text stays within 64 chars and tones follow needs_you / working / clear / warning
+ok 14 - status bar text stays within 64 chars and tones follow needs_you / working / clear / warning
+  ---
+  duration_ms: 0.4833
+  type: 'test'
+  ...
+# Subtest: office.snapshot posts stay below 256 KiB and contain no avatar base64 payloads
+ok 15 - office.snapshot posts stay below 256 KiB and contain no avatar base64 payloads
+  ---
+  duration_ms: 2.0927
+  type: 'test'
+  ...
+# Subtest: commands open the office panel with a discovered plugin key and refresh returns stats
+ok 16 - commands open the office panel with a discovered plugin key and refresh returns stats
+  ---
+  duration_ms: 2.0356
+  type: 'test'
+  ...
+# Subtest: deactivate clears the interval timer, pending debounce and subscriptions
+ok 17 - deactivate clears the interval timer, pending debounce and subscriptions
+  ---
+  duration_ms: 9.4125
+  type: 'test'
+  ...
+# Subtest: CLI runner resolves paths in priority order and enforces the 8s timeout option
+ok 18 - CLI runner resolves paths in priority order and enforces the 8s timeout option
+  ---
+  duration_ms: 0.7021
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 277.7307
+

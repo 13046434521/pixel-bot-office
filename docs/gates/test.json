@@ -1,0 +1,13 @@
+{
+  "ok": true,
+  "result": {
+    "runner": "node",
+    "code": 0,
+    "node": "system",
+    "files": [
+      "src/collector.test.ts",
+      "src/panel-static.test.ts",
+      "src/worker.test.ts"
+    ]
+  }
+}

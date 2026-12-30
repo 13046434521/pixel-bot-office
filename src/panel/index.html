@@ -1,0 +1,2230 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>像素办公室</title>
+<style>
+  :root {
+    --po-ink: #1e293b;
+    --po-ink-soft: #475569;
+    --po-board-bg: #14532d;
+    --po-board-frame: #92400e;
+    --po-green: #16a34a;
+    --po-amber: #d97706;
+    --po-orange: #ea580c;
+    --po-blue: #2563eb;
+    --po-red: #dc2626;
+    --po-grey: #64748b;
+    --po-panel-bg: var(--orca-background, #f8fafc);
+    --po-fg: var(--orca-foreground, #0f172a);
+    --po-card-bg: var(--orca-card, #ffffff);
+    --po-card-fg: var(--orca-card-foreground, #0f172a);
+    --po-muted: var(--orca-muted, #f1f5f9);
+    --po-muted-fg: var(--orca-muted-foreground, #64748b);
+    --po-border: var(--orca-border, #cbd5e1);
+    --po-accent: var(--orca-accent, #e2e8f0);
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    background: var(--po-panel-bg);
+    color: var(--po-card-fg);
+    font-family: var(--orca-font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body { min-height: 1px; }
+
+  button {
+    font: inherit;
+    color: inherit;
+  }
+
+  .root {
+    width: 100%;
+    max-width: 100%;
+    padding: 10px 8px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    overflow-x: hidden;
+  }
+
+  .mono {
+    font-family: var(--orca-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  }
+
+  /* Animations */
+  @keyframes bobWork {
+    0%, 100% { transform: translate(-50%, 0); }
+    50% { transform: translate(-50%, -2.5px); }
+  }
+  @keyframes cloudDrift {
+    0%, 100% { transform: translateX(0); }
+    50% { transform: translateX(10px); }
+  }
+  @keyframes tvPop {
+    0% { transform: scale(0.95) translateY(6px); opacity: 0; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+  }
+  @keyframes syncPulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.35; transform: scale(0.82); }
+  }
+  @keyframes spinOnce {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  /* Top controls */
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 8px;
+  }
+
+  .topbar-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 900;
+    color: var(--po-card-fg);
+    min-width: 0;
+  }
+
+  .pulse-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    background: #22c55e;
+    border: 1.5px solid #0f172a;
+    display: inline-block;
+    flex-shrink: 0;
+    animation: syncPulse 1.7s ease-in-out infinite;
+  }
+  .pulse-dot.paused { background: #94a3b8; animation: none; }
+  .pulse-dot.warn { background: #f59e0b; animation: none; }
+  .pulse-dot.error { background: #ef4444; animation: none; }
+  .pulse-dot.refreshing { animation: spinOnce 0.9s linear infinite; border-radius: 3px; }
+
+  .sync-text {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--po-muted-fg);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 190px;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .ctrl-btn {
+    cursor: pointer;
+    border: 1.5px solid var(--po-border);
+    background: var(--po-card-bg);
+    color: var(--po-card-fg);
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+    transition: transform 0.1s, background 0.14s;
+  }
+  .ctrl-btn:hover { background: var(--po-accent); transform: translateY(-1px); }
+  .ctrl-btn:disabled { opacity: 0.6; cursor: wait; }
+
+  .warn-bar {
+    background: #fef3c7;
+    color: #78350f;
+    border: 1.5px solid #d97706;
+    border-radius: 7px;
+    padding: 5px 8px;
+    font-size: 10.5px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+  }
+
+  /* Door tabs */
+  .door-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 8px;
+    min-width: 0;
+  }
+
+  .door-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .door-tab {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 9px;
+    border-radius: 8px;
+    border: 2px solid var(--po-border);
+    background: var(--po-card-bg);
+    color: var(--po-muted-fg);
+    font-size: 11px;
+    font-weight: 800;
+    max-width: 100%;
+    min-width: 0;
+    text-align: left;
+    transition: transform 0.1s, background 0.14s, color 0.14s, border-color 0.14s;
+  }
+  .door-tab:hover { background: var(--po-accent); color: var(--po-card-fg); transform: translateY(-1px); }
+  .door-tab.active {
+    background: #fde047;
+    color: #0f172a;
+    border-color: #0f172a;
+    box-shadow: 3px 3px 0 rgba(15, 23, 42, 0.85);
+  }
+  .door-tab-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+  .door-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    display: inline-block;
+    border: 1.5px solid #0f172a;
+    flex-shrink: 0;
+  }
+  .door-dot.green { background: #22c55e; }
+  .door-dot.amber { background: #f59e0b; }
+  .door-dot.grey { background: #94a3b8; }
+
+  .door-hint {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--po-muted-fg);
+    background: var(--po-card-bg);
+    border: 1.5px dashed var(--po-border);
+    padding: 3px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Stage + pixel viewport */
+  .stage {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .rooms-viewport {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .room-scene {
+    position: relative;
+    width: 100%;
+    border: 3px solid var(--po-ink);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 5px 5px 0 rgba(15, 23, 42, 0.85);
+    background: #fde68a;
+  }
+
+  .room-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;
+  }
+
+  .floor-extra {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        #fde68a 0,
+        #fde68a 28px,
+        #fcd34d 28px,
+        #fcd34d 42px
+      );
+    z-index: 0;
+  }
+
+  .svg-cloud { animation: cloudDrift 8s ease-in-out infinite; }
+
+  /* Clickable wall chalkboard hotspot: 3 crisp lines */
+  .wall-board-spot {
+    position: absolute;
+    left: 24.4%;
+    top: 2.33%;
+    width: 51.25%;
+    height: 18%;
+    overflow: hidden;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 2px;
+    text-align: left;
+    padding: 0 1.4%;
+    color: #f8fafc;
+    border: 0;
+    background: transparent;
+    border-radius: 4px;
+    z-index: 12;
+    transition: box-shadow 0.14s, background 0.14s;
+  }
+  .wall-board-spot:hover { background: rgba(254, 240, 138, 0.1); box-shadow: inset 0 0 0 2.5px #fde047; }
+
+  .wb-row1 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    width: 100%;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .wb-title {
+    font-size: clamp(8.5px, 1.18vw, 12.5px);
+    font-weight: 900;
+    color: #fef08a;
+    line-height: 1.25;
+    text-shadow: 1px 1px 0 #052e16;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+  .wb-cta {
+    font-size: clamp(7px, 0.82vw, 9.5px);
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: #fef08a;
+    color: #0f172a;
+    border: 1.5px solid #0f172a;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .wb-sub {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: clamp(7.5px, 0.98vw, 10.5px);
+    font-weight: 700;
+    color: #dcfce7;
+    line-height: 1.28;
+  }
+  .wb-wait {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: clamp(7.5px, 0.98vw, 10.5px);
+    font-weight: 800;
+    color: #fde68a;
+    line-height: 1.28;
+    background: rgba(217, 119, 6, 0.28);
+    border-left: 3px solid #facc15;
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+
+  /* Boss door hotspot */
+  .boss-door-spot {
+    position: absolute;
+    left: 85%;
+    top: 3.67%;
+    width: 11.67%;
+    height: 19%;
+    cursor: pointer;
+    z-index: 12;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 1.4% 0 0;
+    border: 0;
+    background: transparent;
+    border-radius: 4px;
+    transition: box-shadow 0.14s, background 0.14s;
+  }
+  .boss-door-spot:hover { background: rgba(250, 204, 21, 0.18); box-shadow: inset 0 0 0 2.5px #facc15; }
+
+  .boss-door-plaque {
+    background: #fef08a;
+    color: #78350f;
+    border: 1.5px solid #0f172a;
+    border-radius: 4px;
+    padding: 1px 4px;
+    font-size: clamp(8px, 0.95vw, 10.5px);
+    font-weight: 900;
+    white-space: nowrap;
+    box-shadow: 1.5px 1.5px 0 rgba(15, 23, 42, 0.7);
+  }
+  .boss-badge {
+    margin-top: 2px;
+    background: #dc2626;
+    color: #ffffff;
+    border: 1.5px solid #0f172a;
+    border-radius: 999px;
+    padding: 0 5px;
+    font-size: clamp(8px, 0.9vw, 10px);
+    font-weight: 900;
+    line-height: 1.35;
+    box-shadow: 1.5px 1.5px 0 rgba(15, 23, 42, 0.65);
+  }
+
+  .room-badge {
+    position: absolute;
+    left: 1.4%;
+    bottom: 1.4%;
+    z-index: 11;
+    padding: 2px 8px;
+    background: rgba(255, 255, 255, 0.92);
+    border: 2px solid var(--po-ink);
+    border-radius: 6px;
+    box-shadow: 2px 2px 0 rgba(15, 23, 42, 0.65);
+    font-size: clamp(8px, 1vw, 10.5px);
+    font-weight: 800;
+    color: var(--po-ink);
+    pointer-events: none;
+    max-width: 78%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Desks (DOM pixel furniture, positioned in scene coordinates) */
+  .desk {
+    position: absolute;
+    z-index: 3;
+    pointer-events: none;
+  }
+  .desk-top {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 26.8%;
+    background: #e09112;
+    border: 2px solid #0f172a;
+    border-radius: 2px;
+    z-index: 2;
+  }
+  .desk-front {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 26.8%;
+    bottom: 0;
+    background: #b45309;
+    border: 2px solid #0f172a;
+    border-top: 0;
+    border-radius: 0 0 2px 2px;
+    z-index: 2;
+  }
+  .desk-front::after {
+    content: "";
+    position: absolute;
+    left: 5%;
+    right: 5%;
+    top: 12%;
+    bottom: 14%;
+    border: 1.5px solid rgba(124, 45, 18, 0.9);
+    border-radius: 2px;
+  }
+  .desk.mahogany .desk-top { background: #9a3412; }
+  .desk.mahogany .desk-front { background: #7c2d12; }
+  .desk.mahogany .desk-front::after { border-color: rgba(154, 52, 18, 0.95); }
+
+  .desk-computer {
+    position: absolute;
+    left: 50%;
+    top: -36.6%;
+    width: 35.8%;
+    height: 51.3%;
+    transform: translateX(-50%);
+    z-index: 4;
+    pointer-events: none;
+  }
+  .desk-computer svg { width: 100%; height: 100%; display: block; }
+
+  .desk-prop {
+    position: absolute;
+    width: 7.5%;
+    aspect-ratio: 1;
+    bottom: 16%;
+    left: 7%;
+    border: 1.5px solid #0f172a;
+    z-index: 5;
+    border-radius: 1px;
+  }
+  .desk-prop.right { left: auto; right: 7%; }
+
+  /* Seated character hotspot: PURE AVATAR + centered computer + zero overlap */
+  .seat-spot {
+    position: absolute;
+    cursor: pointer;
+    z-index: 14;
+    border-radius: 8px;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    text-align: center;
+    overflow: visible;
+  }
+  .seat-spot:hover { z-index: 18; }
+  .seat-spot:hover .seat-bubble { transform: translate(-50%, -2px); box-shadow: 2.5px 3px 0 rgba(15, 23, 42, 0.85); }
+  .seat-spot:hover .seat-plate { background: #fde047; color: #0f172a; border-color: #0f172a; }
+
+  .seat-bubble {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 4;
+    max-width: 98%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: clamp(8px, 0.98vw, 11px);
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+    border: 1.8px solid #0f172a;
+    background: #ffffff;
+    color: #0f172a;
+    box-shadow: 1.5px 1.5px 0 rgba(15, 23, 42, 0.65);
+    transition: transform 0.14s, box-shadow 0.14s;
+  }
+  .seat-bubble.green { background: #dcfce7; color: #14532d; }
+  .seat-bubble.amber { background: #fef3c7; color: #78350f; }
+  .seat-bubble.blue { background: #dbeafe; color: #1e3a8a; }
+  .seat-bubble.grey { background: #f1f5f9; color: #475569; }
+
+  .sitter-figure {
+    position: absolute;
+    top: 15%;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .sitter-figure.bob { animation: bobWork 2s ease-in-out infinite; }
+
+  .av-head {
+    width: clamp(22px, 4.8vw, 54px);
+    height: clamp(22px, 4.8vw, 54px);
+    border-radius: 9px;
+    border: 2.4px solid #0f172a;
+    overflow: hidden;
+    background: #ffffff;
+    box-shadow: 2px 2px 0 rgba(15, 23, 42, 0.78);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .av-head img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .av-head svg { width: 82%; height: 82%; display: block; }
+
+  .seat-plate {
+    position: absolute;
+    bottom: 5.5%;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 4;
+    font-size: clamp(7.8px, 0.96vw, 10.5px);
+    font-weight: 800;
+    padding: 1px 7px;
+    border-radius: 5px;
+    background: rgba(15, 23, 42, 0.88);
+    color: #fef9c3;
+    border: 1.5px solid #fde68a;
+    white-space: nowrap;
+    max-width: 96%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background 0.14s, color 0.14s, border-color 0.14s;
+  }
+
+  /* Empty / error states */
+  .empty-state {
+    border: 2px dashed var(--po-border);
+    background: var(--po-card-bg);
+    color: var(--po-muted-fg);
+    border-radius: 10px;
+    padding: 18px 12px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  /* Modals */
+  .modal-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+  }
+  .modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.56);
+    border-radius: 12px;
+    cursor: pointer;
+    z-index: 1;
+  }
+  .modal-content {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 780px;
+    max-height: 92%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .big-board {
+    position: relative;
+    width: 100%;
+    max-height: 88%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: #14532d;
+    border: 6px solid #92400e;
+    border-radius: 10px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45), 5px 5px 0 rgba(15, 23, 42, 0.75);
+    color: #f0fdf4;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    animation: tvPop 0.16s ease-out;
+    min-width: 0;
+  }
+  .bb-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 2px dashed rgba(254, 240, 138, 0.45);
+    padding-bottom: 6px;
+  }
+  .bb-title { margin: 0; font-size: 14px; font-weight: 800; color: #fef08a; min-width: 0; overflow-wrap: anywhere; }
+  .close-chalk {
+    cursor: pointer;
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 2px solid #fef08a;
+    background: rgba(15, 23, 42, 0.35);
+    color: #fef08a;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .close-chalk:hover { background: #fef08a; color: #0f172a; }
+
+  .bb-mission-banner {
+    background: rgba(254, 240, 138, 0.14);
+    border: 1.5px solid #fde047;
+    border-left: 4px solid #facc15;
+    border-radius: 6px;
+    padding: 7px 9px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #fef9c3;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  .bb-sec-title { font-size: 11.5px; font-weight: 800; color: #bbf7d0; margin-bottom: 4px; }
+  .bb-flow-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    background: rgba(0, 0, 0, 0.18);
+    border: 1.5px dashed rgba(254, 240, 138, 0.38);
+    border-radius: 8px;
+    padding: 7px;
+  }
+  .bb-step {
+    padding: 4px 7px;
+    border-radius: 6px;
+    border: 1.5px solid rgba(255, 255, 255, 0.35);
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.3;
+    background: rgba(255, 255, 255, 0.1);
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  .bb-step.now { border-color: #fde047; background: rgba(234, 179, 8, 0.25); color: #fef9c3; }
+  .bb-step.wait { border-color: #fb923c; background: rgba(234, 88, 12, 0.24); color: #ffedd5; }
+  .bb-step.done { border-color: #86efac; background: rgba(22, 163, 74, 0.35); color: #ffffff; }
+
+  .bb-item-list { display: flex; flex-direction: column; gap: 7px; }
+  .bb-item {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(187, 247, 208, 0.25);
+    border-radius: 7px;
+    padding: 7px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .bb-item-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #fef08a;
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  .bb-item-title { min-width: 0; overflow-wrap: anywhere; }
+  .bb-item-line { font-size: 10.8px; line-height: 1.45; color: #dcfce7; overflow-wrap: anywhere; }
+  .bb-item-line.warn { color: #fde68a; }
+  .bb-item-line.ask { color: #fca5a5; }
+  .bb-pill {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 999px;
+    border: 1.5px solid #0f172a;
+    font-size: 9.5px;
+    font-weight: 900;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .bb-pill.needs_you { background: #fca5a5; color: #7f1d1d; }
+  .bb-pill.in_progress { background: #93c5fd; color: #1e3a8a; }
+  .bb-pill.waiting { background: #fde68a; color: #78350f; }
+  .bb-pill.planned { background: #e2e8f0; color: #475569; }
+  .bb-pill.other { background: #cbd5e1; color: #334155; }
+  .bb-empty {
+    font-size: 11px;
+    color: #bbf7d0;
+    background: rgba(0, 0, 0, 0.16);
+    border: 1px dashed rgba(187, 247, 208, 0.35);
+    border-radius: 6px;
+    padding: 8px;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .bb-roster {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 6px;
+  }
+  .bb-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(187, 247, 208, 0.25);
+    border-radius: 6px;
+    padding: 5px 7px;
+    font-size: 10.8px;
+    line-height: 1.35;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .bb-row-body { min-width: 0; }
+  .bb-row strong { color: #fef08a; }
+  .bb-av {
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    border: 2px solid #0f172a;
+    overflow: hidden;
+    background: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .bb-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .bb-av svg { width: 82%; height: 82%; display: block; }
+
+  /* Retro pixel CRT TV modal */
+  .tv-unit {
+    position: relative;
+    width: 100%;
+    max-width: 560px;
+    max-height: 88%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    animation: tvPop 0.16s ease-out;
+    min-width: 0;
+  }
+  .tv-antennas { margin-bottom: -4px; flex-shrink: 0; width: min(120px, 30%); height: auto; }
+
+  .tv-chassis {
+    width: 100%;
+    max-height: 78%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: linear-gradient(180deg, #475569 0%, #334155 100%);
+    border: 3px solid #0f172a;
+    border-radius: 16px;
+    box-shadow: 7px 7px 0 rgba(15, 23, 42, 0.85), inset 0 3px 0 rgba(255, 255, 255, 0.2);
+    padding: 11px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 76px;
+    gap: 10px;
+    align-items: stretch;
+  }
+  .tv-screen {
+    background:
+      repeating-linear-gradient(
+        0deg,
+        rgba(15, 23, 42, 0.03) 0,
+        rgba(15, 23, 42, 0.03) 2px,
+        transparent 2px,
+        transparent 4px
+      ),
+      linear-gradient(180deg, #f0fdfa 0%, #ffffff 100%);
+    border: 3px solid #0f172a;
+    border-radius: 12px;
+    box-shadow: inset 0 0 18px rgba(15, 23, 42, 0.12);
+    padding: 11px;
+    color: #0f172a;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+  }
+  .tv-screen-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 2px dashed #cbd5e1;
+    padding-bottom: 6px;
+    min-width: 0;
+  }
+  .tv-av {
+    width: 46px;
+    height: 46px;
+    border-radius: 9px;
+    border: 2.5px solid #0f172a;
+    box-shadow: 2px 2px 0 rgba(15, 23, 42, 0.78);
+    overflow: hidden;
+    background: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .tv-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tv-av svg { width: 82%; height: 82%; display: block; }
+  .tv-head-body { min-width: 0; flex: 1; }
+  .tv-name { font-size: 13.5px; font-weight: 800; color: #0f172a; overflow-wrap: anywhere; }
+  .tv-meta { font-size: 10.5px; color: #475569; font-weight: 600; overflow-wrap: anywhere; }
+  .tv-badge {
+    margin-left: auto;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 2px solid #0f172a;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .tv-badge.green { background: #86efac; color: #14532d; }
+  .tv-badge.blue { background: #93c5fd; color: #1e3a8a; }
+  .tv-badge.amber { background: #fde68a; color: #78350f; }
+  .tv-badge.grey { background: #e2e8f0; color: #475569; }
+
+  .tv-field { font-size: 11.3px; line-height: 1.45; overflow-wrap: anywhere; min-width: 0; }
+  .tv-label { font-size: 10px; font-weight: 800; color: #0f766e; display: block; margin-bottom: 1px; }
+  .tv-line { display: block; overflow-wrap: anywhere; }
+
+  .tv-side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 7px;
+    padding: 6px 2px;
+    background: #1e293b;
+    border: 2px solid #0f172a;
+    border-radius: 10px;
+    min-width: 0;
+  }
+  .tv-ch {
+    font-family: var(--orca-font-mono, ui-monospace, monospace);
+    font-size: 10px;
+    font-weight: 900;
+    padding: 2px 6px;
+    background: #0f172a;
+    color: #4ade80;
+    border: 1.5px solid #475569;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .tv-dials { display: flex; flex-direction: column; gap: 6px; }
+  .tv-dial {
+    width: 24px; height: 24px; border-radius: 999px;
+    background: #cbd5e1; border: 2.5px solid #0f172a;
+    position: relative; box-shadow: 0 2px 0 #0f172a;
+  }
+  .tv-dial::after {
+    content: ""; position: absolute; left: 50%; top: 3px;
+    width: 3px; height: 9px; background: #0f172a;
+    transform: translateX(-50%) rotate(28deg); transform-origin: bottom center;
+  }
+  .tv-speaker { width: 40px; display: flex; flex-direction: column; gap: 3px; }
+  .tv-speaker span { height: 3px; background: #0f172a; border-radius: 2px; }
+  .tv-led-row { display: flex; align-items: center; gap: 4px; font-size: 8.5px; color: #cbd5e1; font-weight: 700; }
+  .tv-led { width: 8px; height: 8px; border-radius: 999px; background: #22c55e; border: 1.5px solid #0f172a; box-shadow: 0 0 6px #22c55e; }
+  .tv-off {
+    cursor: pointer; padding: 4px 7px; border-radius: 6px;
+    border: 2px solid #0f172a; background: #ef4444; color: #ffffff;
+    font-size: 10px; font-weight: 800; box-shadow: 0 2px 0 #7f1d1d; white-space: nowrap;
+  }
+  .tv-off:hover { background: #dc2626; }
+
+  /* Compact list view */
+  .compact-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    width: 100%;
+    min-width: 0;
+  }
+  .compact-card {
+    background: var(--po-card-bg);
+    color: var(--po-card-fg);
+    border: 2px solid var(--po-border);
+    border-radius: 10px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .compact-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    min-width: 0;
+  }
+  .compact-title { font-size: 12px; font-weight: 900; min-width: 0; overflow-wrap: anywhere; }
+  .compact-stats { font-size: 10px; font-weight: 700; color: var(--po-muted-fg); }
+  .compact-board {
+    background: #14532d;
+    border: 2px solid #92400e;
+    border-radius: 7px;
+    padding: 6px 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    color: #f0fdf4;
+    font-size: 10.5px;
+    line-height: 1.4;
+    min-width: 0;
+  }
+  .compact-board-line { overflow-wrap: anywhere; }
+  .compact-board-line.mission { color: #fef08a; font-weight: 800; }
+  .compact-board-line.progress { color: #dcfce7; font-weight: 700; }
+  .compact-board-line.wait { color: #fde68a; font-weight: 800; }
+  .compact-board-actions { display: flex; justify-content: flex-end; }
+  .compact-link {
+    cursor: pointer;
+    border: 1.5px solid #fde047;
+    background: rgba(15, 23, 42, 0.35);
+    color: #fef08a;
+    border-radius: 5px;
+    padding: 2px 7px;
+    font-size: 10px;
+    font-weight: 800;
+  }
+  .compact-link:hover { background: #fef08a; color: #0f172a; }
+  .compact-members { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .compact-member {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border: 1.5px solid var(--po-border);
+    background: var(--po-muted);
+    color: var(--po-card-fg);
+    border-radius: 7px;
+    padding: 4px 6px;
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .compact-member:hover { background: var(--po-accent); }
+  .compact-av {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    border: 2px solid #0f172a;
+    overflow: hidden;
+    background: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .compact-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .compact-av svg { width: 82%; height: 82%; display: block; }
+  .compact-member-body { min-width: 0; flex: 1; }
+  .compact-member-name { font-size: 11px; font-weight: 800; overflow-wrap: anywhere; }
+  .compact-member-meta { font-size: 10px; color: var(--po-muted-fg); overflow-wrap: anywhere; }
+  .compact-badge {
+    font-size: 9.5px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+    border: 1.5px solid #0f172a;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .compact-badge.blue { background: #93c5fd; color: #1e3a8a; }
+  .compact-badge.amber { background: #fde68a; color: #78350f; }
+  .compact-badge.grey { background: #e2e8f0; color: #475569; }
+  .compact-badge.green { background: #86efac; color: #14532d; }
+
+  .foot-note {
+    font-size: 10px;
+    color: var(--po-muted-fg);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 640px) {
+    .tv-chassis { grid-template-columns: minmax(0, 1fr); }
+    .tv-side { flex-direction: row; flex-wrap: wrap; justify-content: space-around; padding: 6px; }
+    .tv-dials { flex-direction: row; }
+  }
+</style>
+</head>
+<body>
+<div id="app" class="root">
+  <header class="topbar">
+    <div class="topbar-title">
+      <span>🏢 像素办公室</span>
+      <span id="sync-dot" class="pulse-dot"></span>
+      <span id="sync-text" class="sync-text mono">连接中...</span>
+    </div>
+    <div class="controls">
+      <button id="btn-refresh" class="ctrl-btn" type="button" title="立即触发一轮采集">🔄 立即刷新</button>
+      <button id="btn-pause" class="ctrl-btn" type="button" title="暂停/继续接收实时快照">⏸ 暂停</button>
+      <button id="btn-view" class="ctrl-btn" type="button" title="切换像素全景/紧凑列表">🖼 像素全景</button>
+    </div>
+  </header>
+
+  <div id="warn-bar" class="warn-bar" hidden></div>
+
+  <nav id="door-bar" class="door-bar" aria-label="群组办公室切换">
+    <div id="door-tabs" class="door-tabs"></div>
+    <span class="door-hint">点人弹小电视 📺 · 点绿黑板看规划 📋</span>
+  </nav>
+
+  <div id="stage" class="stage">
+    <div id="view-pixel" class="rooms-viewport"></div>
+    <div id="view-compact" class="compact-list" hidden></div>
+    <div id="modal-layer" class="modal-layer" hidden>
+      <div id="modal-backdrop" class="modal-backdrop"></div>
+      <div id="modal-content" class="modal-content"></div>
+    </div>
+  </div>
+
+  <div id="empty-state" class="empty-state" hidden>正在收集办公室动态...</div>
+  <footer id="foot-note" class="foot-note"></footer>
+</div>
+
+<template id="backdrop-tpl">
+  <svg class="room-svg" viewBox="0 0 960 600" preserveAspectRatio="xMidYMin meet" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="0" y="0" width="960" height="134" fill="#fefce8"/>
+    <rect x="0" y="126" width="960" height="8" fill="#fef08a"/>
+    <rect x="0" y="134" width="960" height="11" fill="#d6d3d1"/>
+    <rect x="0" y="144" width="960" height="3" fill="#1e293b"/>
+
+    <rect x="0" y="147" width="960" height="453" fill="#fde68a"/>
+    <g fill="#fcd34d" opacity="0.55">
+      <rect x="0" y="176" width="960" height="28"/><rect x="0" y="234" width="960" height="28"/>
+      <rect x="0" y="292" width="960" height="28"/><rect x="0" y="350" width="960" height="28"/>
+      <rect x="0" y="408" width="960" height="28"/><rect x="0" y="466" width="960" height="28"/>
+      <rect x="0" y="524" width="960" height="28"/>
+    </g>
+    <g stroke="#b45309" stroke-opacity="0.2" stroke-width="2">
+      <line x1="0" y1="176" x2="960" y2="176"/><line x1="0" y1="204" x2="960" y2="204"/>
+      <line x1="0" y1="234" x2="960" y2="234"/><line x1="0" y1="262" x2="960" y2="262"/>
+      <line x1="0" y1="292" x2="960" y2="292"/><line x1="0" y1="320" x2="960" y2="320"/>
+      <line x1="0" y1="350" x2="960" y2="350"/><line x1="0" y1="378" x2="960" y2="378"/>
+      <line x1="0" y1="408" x2="960" y2="408"/><line x1="0" y1="436" x2="960" y2="436"/>
+      <line x1="0" y1="466" x2="960" y2="466"/><line x1="0" y1="494" x2="960" y2="494"/>
+      <line x1="0" y1="524" x2="960" y2="524"/><line x1="0" y1="552" x2="960" y2="552"/>
+    </g>
+
+    <rect x="28" y="18" width="140" height="102" fill="#1e293b"/>
+    <rect x="32" y="22" width="132" height="94" fill="#bae6fd"/>
+    <g class="svg-cloud">
+      <rect x="50" y="38" width="24" height="8" fill="#ffffff"/>
+      <rect x="42" y="46" width="42" height="10" fill="#ffffff"/>
+      <rect x="114" y="56" width="28" height="8" fill="#ffffff"/>
+    </g>
+    <rect x="96" y="22" width="5" height="94" fill="#ffffff"/>
+    <rect x="32" y="67" width="132" height="5" fill="#ffffff"/>
+    <rect x="26" y="118" width="144" height="6" fill="#f8fafc" stroke="#1e293b" stroke-width="2"/>
+    <polygon points="32,147 164,147 224,198 42,198" fill="#fef9c3" opacity="0.34"/>
+
+    <rect x="176" y="48" width="36" height="36" rx="18" fill="#ffffff" stroke="#1e293b" stroke-width="3.5"/>
+    <rect x="192" y="56" width="4" height="11" fill="#1e293b"/>
+    <rect x="194" y="64" width="9" height="3.5" fill="#dc2626"/>
+
+    <rect x="226" y="8" width="508" height="120" fill="#78350f" stroke="#1e293b" stroke-width="3"/>
+    <rect x="234" y="14" width="492" height="108" fill="#14532d"/>
+    <rect x="238" y="18" width="484" height="100" fill="none" stroke="#166534" stroke-width="2"/>
+    <rect x="264" y="124" width="432" height="8" fill="#d97706" stroke="#1e293b" stroke-width="2"/>
+    <rect x="626" y="120" width="16" height="4" fill="#ffffff"/>
+    <rect x="646" y="120" width="16" height="4" fill="#fde047"/>
+    <rect x="668" y="116" width="22" height="8" fill="#1e293b"/>
+
+    <rect x="742" y="22" width="62" height="122" fill="#92400e" stroke="#1e293b" stroke-width="3"/>
+    <rect x="748" y="30" width="50" height="30" fill="#451a03"/>
+    <rect x="748" y="68" width="50" height="30" fill="#451a03"/>
+    <rect x="748" y="106" width="50" height="30" fill="#451a03"/>
+    <rect x="752" y="38" width="8" height="22" fill="#ef4444"/><rect x="762" y="34" width="8" height="26" fill="#3b82f6"/>
+    <rect x="772" y="40" width="10" height="20" fill="#22c55e"/><rect x="784" y="36" width="10" height="24" fill="#eab308"/>
+    <rect x="752" y="74" width="10" height="24" fill="#a855f7"/><rect x="764" y="78" width="8" height="20" fill="#f97316"/>
+    <rect x="774" y="72" width="10" height="26" fill="#06b6d4"/><rect x="786" y="76" width="9" height="22" fill="#f43f5e"/>
+    <rect x="754" y="112" width="14" height="24" fill="#cbd5e1"/><rect x="774" y="116" width="14" height="20" fill="#fde047"/>
+
+    <rect x="812" y="18" width="120" height="126" fill="#78350f" stroke="#1e293b" stroke-width="3"/>
+    <rect x="820" y="26" width="104" height="118" fill="#b45309"/>
+    <rect x="832" y="48" width="80" height="84" fill="#92400e" stroke="#78350f" stroke-width="3"/>
+    <rect x="904" y="84" width="10" height="10" fill="#facc15" stroke="#1e293b" stroke-width="2"/>
+
+    <rect x="52" y="178" width="260" height="184" rx="8" fill="#e2e8f0" stroke="#64748b" stroke-width="3" opacity="0.88"/>
+    <rect x="64" y="190" width="236" height="160" rx="4" fill="#cbd5e1" opacity="0.55"/>
+    <rect x="368" y="178" width="546" height="184" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="3" opacity="0.82"/>
+    <rect x="380" y="190" width="522" height="160" rx="4" fill="#eff6ff" opacity="0.62"/>
+    <rect x="482" y="396" width="318" height="184" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="3" opacity="0.88"/>
+    <rect x="494" y="408" width="294" height="160" rx="4" fill="#fffbeb" opacity="0.62"/>
+    <rect x="34" y="398" width="302" height="158" rx="8" fill="#d1fae5" stroke="#059669" stroke-width="3" opacity="0.88"/>
+    <rect x="46" y="410" width="278" height="134" rx="4" fill="#ecfdf5" opacity="0.65"/>
+
+    <rect x="48" y="416" width="112" height="34" fill="#78350f" stroke="#0f172a" stroke-width="3"/>
+    <rect x="60" y="398" width="32" height="26" fill="#475569" stroke="#0f172a" stroke-width="2"/>
+    <rect x="68" y="406" width="16" height="10" fill="#fef3c7"/>
+    <rect x="108" y="406" width="14" height="14" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+    <rect x="62" y="486" width="136" height="50" rx="6" fill="#0d9488" stroke="#0f172a" stroke-width="3"/>
+    <rect x="72" y="486" width="116" height="16" fill="#14b8a6" stroke="#0f172a" stroke-width="2"/>
+    <rect x="72" y="504" width="56" height="26" fill="#2dd4bf" stroke="#0f172a" stroke-width="2"/>
+    <rect x="132" y="504" width="56" height="26" fill="#2dd4bf" stroke="#0f172a" stroke-width="2"/>
+    <rect x="224" y="492" width="66" height="44" rx="22" fill="#d97706" stroke="#0f172a" stroke-width="3"/>
+    <rect x="242" y="504" width="10" height="10" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+    <rect x="262" y="512" width="10" height="10" fill="#fde047" stroke="#0f172a" stroke-width="2"/>
+    <rect x="292" y="414" width="28" height="28" fill="#16a34a" stroke="#0f172a" stroke-width="2"/>
+    <rect x="296" y="436" width="20" height="20" fill="#c2410c" stroke="#0f172a" stroke-width="2"/>
+    <rect x="886" y="488" width="38" height="38" fill="#22c55e" stroke="#0f172a" stroke-width="2"/>
+    <rect x="892" y="520" width="26" height="28" fill="#c2410c" stroke="#0f172a" stroke-width="2"/>
+    <rect x="358" y="488" width="34" height="34" fill="#16a34a" stroke="#0f172a" stroke-width="2"/>
+    <rect x="364" y="516" width="22" height="24" fill="#9a3412" stroke="#0f172a" stroke-width="2"/>
+  </svg>
+</template>
+
+<template id="computer-tpl">
+  <svg viewBox="0 0 78 42" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="0" y="0" width="78" height="34" rx="3" fill="#e2e8f0" stroke="#0f172a" stroke-width="3"/>
+    <rect x="5" y="5" width="68" height="24" fill="#cbd5e1"/>
+    <rect x="33" y="12" width="12" height="10" rx="2" fill="#16a34a"/>
+    <rect x="31" y="34" width="16" height="8" fill="#64748b" stroke="#0f172a" stroke-width="2"/>
+    <rect x="19" y="40" width="40" height="2" fill="#475569" stroke="#0f172a" stroke-width="1"/>
+  </svg>
+</template>
+
+<template id="robot-tpl">
+  <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="3" y="3" width="10" height="9" fill="#0ea5e9"/>
+    <rect x="2" y="5" width="12" height="5" fill="#38bdf8"/>
+    <rect x="4" y="1" width="2" height="2" fill="#0f172a"/>
+    <rect x="10" y="1" width="2" height="2" fill="#0f172a"/>
+    <rect x="5" y="6" width="2" height="2" fill="#0f172a"/>
+    <rect x="9" y="6" width="2" height="2" fill="#0f172a"/>
+    <rect x="6" y="9" width="4" height="1" fill="#0f172a"/>
+    <rect x="4" y="12" width="8" height="3" fill="#0284c7"/>
+    <rect x="7" y="13" width="2" height="1" fill="#fef08a"/>
+  </svg>
+</template>
+
+<template id="antennas-tpl">
+  <svg class="tv-antennas" viewBox="0 0 120 30" aria-hidden="true">
+    <line x1="60" y1="28" x2="28" y2="5" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+    <line x1="60" y1="28" x2="92" y2="5" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="28" cy="5" r="5" fill="#facc15" stroke="#0f172a" stroke-width="2.5"/>
+    <circle cx="92" cy="5" r="5" fill="#facc15" stroke="#0f172a" stroke-width="2.5"/>
+    <rect x="52" y="24" width="16" height="6" rx="2" fill="#475569" stroke="#0f172a" stroke-width="2"/>
+  </svg>
+</template>
+
+<script>
+(function () {
+  'use strict'
+
+  var api = (typeof orca !== 'undefined' && orca) ? orca : (typeof window !== 'undefined' ? window.orca : null)
+
+  var state = {
+    snapshot: null,
+    activeRoomKey: null,
+    modal: null,
+    paused: false,
+    pendingSnapshot: null,
+    viewMode: 'auto',
+    effectiveView: 'pixel',
+    containerWidth: 0,
+    receivedAt: 0,
+    connectionError: '',
+    refreshing: false,
+    theme: 'light',
+    avatars: new Map(),
+    avatarRequests: new Map()
+  }
+
+  var dom = {}
+  var clockTimer = null
+  var resizeObserver = null
+
+  function byId(id) { return document.getElementById(id) }
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag)
+    if (className) node.className = className
+    if (text !== undefined && text !== null) node.textContent = String(text)
+    return node
+  }
+
+  function clearNode(node) {
+    while (node && node.firstChild) node.removeChild(node.firstChild)
+  }
+
+  function cloneTemplate(id) {
+    var tpl = byId(id)
+    if (!tpl || !tpl.content || !tpl.content.firstElementChild) return null
+    return tpl.content.firstElementChild.cloneNode(true)
+  }
+
+  function clip(text, max) {
+    var value = String(text === undefined || text === null ? '' : text).replace(/\s+/g, ' ').trim()
+    if (value.length <= max) return value
+    return value.slice(0, Math.max(0, max - 1)) + '…'
+  }
+
+  function pad2(value) { return String(value).padStart(2, '0') }
+
+  function fmtTime(timestamp) {
+    if (!timestamp) return '—'
+    var date = new Date(timestamp)
+    if (isNaN(date.getTime())) return '—'
+    return pad2(date.getHours()) + ':' + pad2(date.getMinutes()) + ':' + pad2(date.getSeconds())
+  }
+
+  function fmtRelative(timestamp) {
+    if (!timestamp) return '暂无活动'
+    var diff = Math.max(0, Date.now() - timestamp)
+    if (diff < 60000) return Math.max(1, Math.floor(diff / 1000)) + ' 秒前'
+    if (diff < 3600000) return Math.floor(diff / 60000) + ' 分钟前'
+    if (diff < 86400000) return Math.floor(diff / 3600000) + ' 小时前'
+    return Math.floor(diff / 86400000) + ' 天前'
+  }
+
+  var ITEM_STATUS_LABEL = {
+    in_progress: '进行中',
+    waiting: '等待中',
+    needs_you: '待拍板',
+    planned: '计划中',
+    done: '已完成',
+    canceled: '已取消',
+    cancelled: '已取消'
+  }
+
+  var BOT_STATUS_LABEL = {
+    working: '干活中',
+    needs_you: '等拍板',
+    waiting: '等待中',
+    idle: '空闲待命'
+  }
+
+  function itemStatusLabel(status) {
+    return ITEM_STATUS_LABEL[status] || status || '未知'
+  }
+
+  function botStatusLabel(status) {
+    return BOT_STATUS_LABEL[status] || status || '未知'
+  }
+
+  function botStatusClass(status) {
+    if (status === 'working') return 'blue'
+    if (status === 'needs_you') return 'amber'
+    if (status === 'waiting') return 'amber'
+    return 'grey'
+  }
+
+  function bubbleClass(status) {
+    if (status === 'working') return 'blue'
+    if (status === 'needs_you') return 'amber'
+    if (status === 'waiting') return 'amber'
+    return 'grey'
+  }
+
+  function itemPillClass(status) {
+    if (status === 'needs_you' || status === 'in_progress' || status === 'waiting' || status === 'planned') return status
+    return 'other'
+  }
+
+  function errorMessage(error) {
+    if (error && typeof error.message === 'string' && error.message) return error.message
+    return String(error || '未知错误')
+  }
+
+  function findBot(botId) {
+    if (!state.snapshot || !Array.isArray(state.snapshot.bots)) return null
+    for (var i = 0; i < state.snapshot.bots.length; i++) {
+      if (state.snapshot.bots[i].id === botId) return state.snapshot.bots[i]
+    }
+    return null
+  }
+
+  function findItem(number) {
+    if (!state.snapshot || !Array.isArray(state.snapshot.items)) return null
+    for (var i = 0; i < state.snapshot.items.length; i++) {
+      if (state.snapshot.items[i].number === number) return state.snapshot.items[i]
+    }
+    return null
+  }
+
+  function roomItems(room) {
+    if (!room || !Array.isArray(room.itemNumbers)) return []
+    var result = []
+    for (var i = 0; i < room.itemNumbers.length; i++) {
+      var item = findItem(room.itemNumbers[i])
+      if (item) result.push(item)
+    }
+    return result
+  }
+
+  function roomMembers(room) {
+    if (!room || !Array.isArray(room.memberIds)) return []
+    var result = []
+    for (var i = 0; i < room.memberIds.length; i++) {
+      var bot = findBot(room.memberIds[i])
+      if (bot) result.push(bot)
+    }
+    return result
+  }
+
+  function shortRole(bot) {
+    var role = (bot.specialty || bot.agent || 'Bot').replace(/\s+/g, ' ').trim()
+    return clip(role, 14)
+  }
+
+  /* ---------- Avatars: packed thumbnail -> office.avatar fallback -> robot SVG ---------- */
+  function setRobotAvatar(wrap) {
+    clearNode(wrap)
+    var robot = cloneTemplate('robot-tpl')
+    if (robot) wrap.appendChild(robot)
+  }
+
+  function appendAvatarImage(wrap, src, botId, onError) {
+    clearNode(wrap)
+    var img = document.createElement('img')
+    img.alt = ''
+    img.decoding = 'async'
+    img.src = src
+    img.addEventListener('error', onError)
+    wrap.appendChild(img)
+  }
+
+  function mountAvatar(wrap, botId, sizeClass) {
+    if (sizeClass) wrap.className = sizeClass
+    wrap.dataset.botAvatar = botId
+    var botInfo = findBot(botId)
+    if (botInfo && botInfo.hasLocalAvatar === false) {
+      // No local avatar.png at all: skip any pointless network request and use the built-in robot SVG.
+      setRobotAvatar(wrap)
+      return
+    }
+    var cached = state.avatars.get(botId)
+    if (cached && cached.dataUrl) {
+      appendAvatarImage(wrap, cached.dataUrl, botId, function () { setRobotAvatar(wrap) })
+      return
+    }
+    if (cached === 'missing') {
+      setRobotAvatar(wrap)
+      return
+    }
+    var staticSrc = 'assets/avatars/' + encodeURIComponent(botId) + '.png'
+    appendAvatarImage(wrap, staticSrc, botId, function () {
+      // Packed thumbnail missing: ask the worker once for a bounded local avatar, else fall back to the SVG robot.
+      setRobotAvatar(wrap)
+      if (!api || !api.plugin || typeof api.plugin.request !== 'function') return
+      var pending = state.avatarRequests.get(botId)
+      if (!pending) {
+        pending = api.plugin.request('office.avatar', { botId: botId }).then(function (answer) {
+          if (answer && answer.found === true && typeof answer.dataUrl === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(answer.dataUrl)) {
+            state.avatars.set(botId, { dataUrl: answer.dataUrl })
+          } else {
+            state.avatars.set(botId, 'missing')
+          }
+        }).catch(function () {
+          state.avatars.set(botId, 'missing')
+        }).then(function () {
+          state.avatarRequests.delete(botId)
+          var cachedNow = state.avatars.get(botId)
+          var nodes = document.querySelectorAll('[data-bot-avatar]')
+          for (var i = 0; i < nodes.length; i++) {
+            var node = nodes[i]
+            if (node.dataset.botAvatar !== botId) continue
+            if (cachedNow && cachedNow.dataUrl) {
+              appendAvatarImage(node, cachedNow.dataUrl, botId, function () { setRobotAvatar(node) })
+            } else {
+              setRobotAvatar(node)
+            }
+          }
+        })
+        state.avatarRequests.set(botId, pending)
+      }
+    })
+  }
+
+  /* ---------- Snapshot intake ---------- */
+  function normalizeSnapshot(value) {
+    if (!value || typeof value !== 'object') return null
+    if (value.version !== 1) return null
+    if (!Array.isArray(value.rooms) || !Array.isArray(value.bots) || !Array.isArray(value.items)) return null
+    if (!value.totals || typeof value.totals !== 'object') return null
+    return value
+  }
+
+  function applySnapshot(value, options) {
+    var snapshot = normalizeSnapshot(value)
+    if (!snapshot) return
+    if (state.paused && !(options && options.force)) {
+      state.pendingSnapshot = snapshot
+      updateIndicator()
+      return
+    }
+    state.snapshot = snapshot
+    state.receivedAt = Date.now()
+    state.pendingSnapshot = null
+    state.connectionError = ''
+    if (!state.activeRoomKey || !snapshot.rooms.some(function (room) { return room.key === state.activeRoomKey })) {
+      state.activeRoomKey = snapshot.rooms.length > 0 ? snapshot.rooms[0].key : null
+    }
+    renderAll()
+  }
+
+  function activeRoom() {
+    if (!state.snapshot || !Array.isArray(state.snapshot.rooms)) return null
+    for (var i = 0; i < state.snapshot.rooms.length; i++) {
+      if (state.snapshot.rooms[i].key === state.activeRoomKey) return state.snapshot.rooms[i]
+    }
+    return state.snapshot.rooms.length > 0 ? state.snapshot.rooms[0] : null
+  }
+
+  function computeEffectiveView() {
+    if (state.viewMode === 'pixel') return 'pixel'
+    if (state.viewMode === 'compact') return 'compact'
+    return state.containerWidth > 0 && state.containerWidth < 520 ? 'compact' : 'pixel'
+  }
+
+  function measureWidth() {
+    if (dom.app && dom.app.clientWidth) return dom.app.clientWidth
+    return typeof window !== 'undefined' && window.innerWidth ? window.innerWidth : 0
+  }
+
+  /* ---------- Rendering: indicator, warnings, tabs ---------- */
+  function updateIndicator() {
+    if (!dom.syncDot || !dom.syncText) return
+    var dotClass = 'pulse-dot'
+    var text = '连接中...'
+    if (state.paused) {
+      dotClass += ' paused'
+      text = state.pendingSnapshot ? '已暂停 · 有新快照待继续' : '已暂停 · 点击继续'
+    } else if (state.connectionError) {
+      dotClass += ' error'
+      text = '⚠ ' + clip(state.connectionError, 36)
+    } else if (state.refreshing) {
+      dotClass += ' refreshing'
+      text = '正在刷新...'
+    } else if (state.snapshot) {
+      var warnings = Array.isArray(state.snapshot.warnings) ? state.snapshot.warnings : []
+      var age = Math.max(0, Math.floor((Date.now() - state.receivedAt) / 1000))
+      text = fmtTime(state.snapshot.generatedAt) + ' 更新 · ' + age + ' 秒前' + (warnings.length > 0 ? ' · ⚠' + warnings.length : '')
+      dotClass += warnings.length > 0 ? ' warn' : ''
+    } else {
+      dotClass += ' paused'
+    }
+    dom.syncDot.className = dotClass
+    dom.syncText.textContent = text
+    dom.syncText.title = state.connectionError || text
+
+    if (dom.btnRefresh) {
+      dom.btnRefresh.disabled = state.refreshing
+      dom.btnRefresh.textContent = state.refreshing ? '⏳ 刷新中' : '🔄 立即刷新'
+    }
+    if (dom.btnPause) {
+      dom.btnPause.textContent = state.paused ? '▶ 继续' : '⏸ 暂停'
+    }
+    if (dom.btnView) {
+      dom.btnView.textContent = state.effectiveView === 'pixel' ? '📋 紧凑列表' : '🖼 像素全景'
+    }
+  }
+
+  function renderWarnings() {
+    if (!dom.warnBar) return
+    var parts = []
+    if (state.connectionError) parts.push('⚠️ 连接异常：' + state.connectionError)
+    if (state.snapshot && Array.isArray(state.snapshot.warnings) && state.snapshot.warnings.length > 0) {
+      for (var i = 0; i < state.snapshot.warnings.length; i++) parts.push(String(state.snapshot.warnings[i]))
+    }
+    if (parts.length === 0) {
+      dom.warnBar.hidden = true
+      dom.warnBar.textContent = ''
+      return
+    }
+    dom.warnBar.hidden = false
+    dom.warnBar.textContent = '⚠️ 局部采集异常：' + parts.join('；')
+  }
+
+  function renderDoorTabs() {
+    if (!dom.doorTabs) return
+    clearNode(dom.doorTabs)
+    var rooms = state.snapshot && Array.isArray(state.snapshot.rooms) ? state.snapshot.rooms : []
+    for (var i = 0; i < rooms.length; i++) {
+      (function (room) {
+        var button = el('button', 'door-tab' + (room.key === state.activeRoomKey ? ' active' : ''))
+        button.type = 'button'
+        button.title = '切换到 ' + room.title
+        var dot = el('span', 'door-dot ' + (room.needsYouCount > 0 ? 'amber' : room.workingCount > 0 ? 'green' : 'grey'))
+        button.appendChild(dot)
+        var count = Array.isArray(room.memberIds) ? room.memberIds.length : 0
+        var label = room.title + '（' + count + '人' + (room.needsYouCount > 0 ? ' · 待拍板' + room.needsYouCount : '') + '）'
+        button.appendChild(el('span', 'door-tab-label', '🚪 ' + label))
+        button.addEventListener('click', function () {
+          state.activeRoomKey = room.key
+          if (state.effectiveView === 'compact') {
+            state.viewMode = 'pixel'
+            state.effectiveView = computeEffectiveView()
+          }
+          renderDoorTabs()
+          renderView()
+          updateIndicator()
+        })
+        dom.doorTabs.appendChild(button)
+      })(rooms[i])
+    }
+    if (rooms.length === 0) {
+      dom.doorTabs.appendChild(el('span', 'door-hint', state.snapshot ? '暂无房间' : '连接中...'))
+    }
+  }
+
+  /* ---------- Pixel scene renderer ---------- */
+  function makeDesk(cx, deskTop, H, index) {
+    var deskW = 218
+    var deskH = 82
+    var desk = el('div', 'desk' + (index === 0 ? ' mahogany' : ''))
+    desk.style.left = ((cx - deskW / 2) / 960 * 100) + '%'
+    desk.style.top = (deskTop / H * 100) + '%'
+    desk.style.width = (deskW / 960 * 100) + '%'
+    desk.style.height = (deskH / H * 100) + '%'
+    desk.appendChild(el('div', 'desk-top'))
+    desk.appendChild(el('div', 'desk-front'))
+    var computer = el('div', 'desk-computer')
+    var svg = cloneTemplate('computer-tpl')
+    if (svg) computer.appendChild(svg)
+    desk.appendChild(computer)
+    var propColors = ['#22c55e', '#38bdf8', '#f97316', '#a855f7', '#fef08a']
+    var prop = el('span', 'desk-prop' + (index % 2 === 1 ? ' right' : ''))
+    prop.style.background = propColors[index % propColors.length]
+    desk.appendChild(prop)
+    return desk
+  }
+
+  function makeSeat(bot, cx, seatTop, seatW, H, index) {
+    var seat = el('button', 'seat-spot')
+    seat.type = 'button'
+    seat.style.left = ((cx - seatW / 2) / 960 * 100) + '%'
+    seat.style.top = (seatTop / H * 100) + '%'
+    seat.style.width = (seatW / 960 * 100) + '%'
+    seat.style.height = (205 / H * 100) + '%'
+    seat.setAttribute('aria-label', '查看 ' + bot.name + ' 的实时明细')
+    seat.title = bot.name + ' · ' + botStatusLabel(bot.status) + '（点击打开 CRT 小电视）'
+    seat.dataset.seatBotId = bot.id
+
+    var bubble = el('span', 'seat-bubble ' + bubbleClass(bot.status), bot.bubble || botStatusLabel(bot.status))
+    seat.appendChild(bubble)
+
+    var sitter = el('span', 'sitter-figure' + (bot.status === 'working' ? ' bob' : ''))
+    var av = el('span', 'av-head')
+    mountAvatar(av, bot.id, 'av-head')
+    sitter.appendChild(av)
+    seat.appendChild(sitter)
+
+    var plate = el('span', 'seat-plate', bot.name + ' · ' + shortRole(bot) + ' 📺')
+    seat.appendChild(plate)
+
+    seat.addEventListener('click', function (event) {
+      event.stopPropagation()
+      openModal({ type: 'bot', botId: bot.id })
+    })
+    return seat
+  }
+
+  function buildScene(room) {
+    var members = roomMembers(room)
+    var rows = []
+    for (var i = 0; i < members.length; i += 3) rows.push(members.slice(i, i + 3))
+    if (rows.length === 0) rows.push([])
+    var H = 600 + Math.max(0, rows.length - 2) * 220
+
+    var scene = el('section', 'room-scene')
+    scene.style.aspectRatio = '960 / ' + H
+    scene.setAttribute('aria-label', room.title + '办公室平面图')
+
+    var floorExtra = el('div', 'floor-extra')
+    floorExtra.style.top = (600 / H * 100) + '%'
+    scene.appendChild(floorExtra)
+
+    var bg = cloneTemplate('backdrop-tpl')
+    if (bg) {
+      bg.setAttribute('viewBox', '0 0 960 ' + H)
+      scene.appendChild(bg)
+    }
+
+    var needsYouTotal = state.snapshot.totals && typeof state.snapshot.totals.needsYou === 'number' ? state.snapshot.totals.needsYou : 0
+
+    // Chalkboard hotspot: 3 lines
+    var board = el('button', 'wall-board-spot')
+    board.type = 'button'
+    board.title = '点击展开 ' + room.title + ' 大黑板'
+    board.dataset.action = 'open-board'
+    var row1 = el('span', 'wb-row1')
+    row1.appendChild(el('span', 'wb-title', room.blackboard.mission))
+    row1.appendChild(el('span', 'wb-cta', '点我看规划'))
+    board.appendChild(row1)
+    board.appendChild(el('span', 'wb-sub', room.blackboard.progress))
+    board.appendChild(el('span', 'wb-wait', room.blackboard.wait))
+    board.addEventListener('click', function (event) {
+      event.stopPropagation()
+      openModal({ type: 'board', roomKey: room.key })
+    })
+    scene.appendChild(board)
+
+    // Boss door hotspot
+    var door = el('button', 'boss-door-spot')
+    door.type = 'button'
+    door.title = needsYouTotal > 0 ? '老板门：' + needsYouTotal + ' 项待拍板' : '老板门：暂无待拍板事项'
+    door.dataset.action = 'open-boss'
+    door.appendChild(el('span', 'boss-door-plaque', '👑 老板门'))
+    if (needsYouTotal > 0) door.appendChild(el('span', 'boss-badge', String(needsYouTotal)))
+    door.addEventListener('click', function (event) {
+      event.stopPropagation()
+      openModal({ type: 'boss' })
+    })
+    scene.appendChild(door)
+
+    // Badge
+    scene.appendChild(el('span', 'room-badge', room.title + ' · ' + members.length + '人 · ' + fmtTime(state.snapshot.generatedAt)))
+
+    // Desks and seats (three-column rows, extra rows extend the scene without clipping)
+    var seatW = rows[0].length <= 1 ? 300 : 260
+    var centerSets = { 1: [480], 2: [300, 660], 3: [170, 480, 790] }
+    for (var r = 0; r < rows.length; r++) {
+      var rowMembers = rows[r]
+      var centers = centerSets[rowMembers.length] || []
+      var deskTop = 266 + r * 220
+      var seatTop = 150 + r * 220
+      for (var c = 0; c < rowMembers.length; c++) {
+        var bot = rowMembers[c]
+        var cx = centers[c]
+        var globalIndex = r * 3 + c
+        scene.appendChild(makeDesk(cx, deskTop, H, globalIndex))
+        scene.appendChild(makeSeat(bot, cx, seatTop, seatW, H, globalIndex))
+      }
+    }
+    return scene
+  }
+
+  function renderPixelView() {
+    if (!dom.viewPixel) return
+    clearNode(dom.viewPixel)
+    if (!state.snapshot) {
+      dom.viewPixel.appendChild(el('div', 'empty-state', '正在收集办公室动态...'))
+      return
+    }
+    var room = activeRoom()
+    if (!room) {
+      dom.viewPixel.appendChild(el('div', 'empty-state', '暂未发现活跃办公室房间（检查隐私或设置中的不活跃天数）'))
+      return
+    }
+    dom.viewPixel.appendChild(buildScene(room))
+  }
+
+  /* ---------- Compact list renderer ---------- */
+  function renderCompactView() {
+    if (!dom.viewCompact) return
+    clearNode(dom.viewCompact)
+    if (!state.snapshot) {
+      dom.viewCompact.appendChild(el('div', 'empty-state', '正在收集办公室动态...'))
+      return
+    }
+    var rooms = state.snapshot.rooms || []
+    if (rooms.length === 0) {
+      dom.viewCompact.appendChild(el('div', 'empty-state', '暂未发现活跃办公室房间'))
+      return
+    }
+    for (var i = 0; i < rooms.length; i++) {
+      (function (room) {
+        var card = el('section', 'compact-card')
+        var members = roomMembers(room)
+        var head = el('div', 'compact-head')
+        head.appendChild(el('div', 'compact-title', '🚪 ' + room.title))
+        head.appendChild(el('div', 'compact-stats', members.length + '人 · ' + room.workingCount + '干活' + (room.needsYouCount > 0 ? ' · 待拍板' + room.needsYouCount : '') + (room.waitingCount > 0 ? ' · 等待' + room.waitingCount : '')))
+        card.appendChild(head)
+
+        var board = el('div', 'compact-board')
+        board.appendChild(el('div', 'compact-board-line mission', room.blackboard.mission))
+        board.appendChild(el('div', 'compact-board-line progress', room.blackboard.progress))
+        board.appendChild(el('div', 'compact-board-line wait', room.blackboard.wait))
+        var actions = el('div', 'compact-board-actions')
+        var boardBtn = el('button', 'compact-link', '📋 展开大黑板')
+        boardBtn.type = 'button'
+        boardBtn.addEventListener('click', function () { openModal({ type: 'board', roomKey: room.key }) })
+        actions.appendChild(boardBtn)
+        board.appendChild(actions)
+        card.appendChild(board)
+
+        var list = el('div', 'compact-members')
+        for (var m = 0; m < members.length; m++) {
+          (function (bot) {
+            var row = el('button', 'compact-member')
+            row.type = 'button'
+            row.setAttribute('aria-label', '查看 ' + bot.name + ' 的实时明细')
+            var av = el('span', 'compact-av')
+            mountAvatar(av, bot.id, 'compact-av')
+            row.appendChild(av)
+            var body = el('span', 'compact-member-body')
+            body.appendChild(el('span', 'compact-member-name', bot.name))
+            body.appendChild(el('span', 'compact-member-meta', (bot.bubble || botStatusLabel(bot.status)) + ' · ' + clip(bot.specialty || bot.agent || '', 22)))
+            row.appendChild(body)
+            row.appendChild(el('span', 'compact-badge ' + botStatusClass(bot.status), botStatusLabel(bot.status)))
+            row.addEventListener('click', function () { openModal({ type: 'bot', botId: bot.id }) })
+            list.appendChild(row)
+          })(members[m])
+        }
+        if (members.length === 0) list.appendChild(el('div', 'bb-empty', '此房间暂无成员'))
+        card.appendChild(list)
+        dom.viewCompact.appendChild(card)
+      })(rooms[i])
+    }
+  }
+
+  function renderView() {
+    var compact = state.effectiveView === 'compact'
+    if (dom.viewPixel) dom.viewPixel.hidden = compact
+    if (dom.viewCompact) dom.viewCompact.hidden = !compact
+    if (dom.emptyState) dom.emptyState.hidden = true
+    if (compact) renderCompactView()
+    else renderPixelView()
+  }
+
+  /* ---------- Modals ---------- */
+  function openModal(modal) {
+    state.modal = modal
+    renderModal()
+  }
+
+  function closeModal() {
+    if (!state.modal) return
+    state.modal = null
+    renderModal()
+  }
+
+  function badgeStatusClass(status) {
+    if (status === 'working') return 'blue'
+    if (status === 'needs_you') return 'amber'
+    if (status === 'waiting') return 'amber'
+    return 'green'
+  }
+
+  function appendField(parent, label, lines) {
+    var field = el('div', 'tv-field')
+    field.appendChild(el('span', 'tv-label', label))
+    var list = Array.isArray(lines) ? lines : [lines]
+    for (var i = 0; i < list.length; i++) {
+      field.appendChild(el('span', 'tv-line', list[i] === undefined || list[i] === null || list[i] === '' ? '—' : list[i]))
+    }
+    parent.appendChild(field)
+  }
+
+  function buildBotTv(bot) {
+    var unit = el('div', 'tv-unit')
+    var antennas = cloneTemplate('antennas-tpl')
+    if (antennas) unit.appendChild(antennas)
+    var chassis = el('div', 'tv-chassis')
+
+    var screen = el('div', 'tv-screen')
+    var head = el('div', 'tv-screen-head')
+    var av = el('span', 'tv-av')
+    mountAvatar(av, bot.id, 'tv-av')
+    head.appendChild(av)
+    var headBody = el('div', 'tv-head-body')
+    headBody.appendChild(el('div', 'tv-name', bot.name))
+    headBody.appendChild(el('div', 'tv-meta', (bot.agent || '—') + ' · ' + (bot.specialty || '暂无职责说明')))
+    head.appendChild(headBody)
+    head.appendChild(el('span', 'tv-badge ' + badgeStatusClass(bot.status), botStatusLabel(bot.status)))
+    screen.appendChild(head)
+
+    appendField(screen, '当前状态', [botStatusLabel(bot.status) + ' · ' + (bot.bubble || '') + (bot.paused ? ' · 已暂停' : ''), '最近活动：' + fmtRelative(bot.lastActivityAt)])
+
+    var itemLines = []
+    var numbers = Array.isArray(bot.activeItemNumbers) ? bot.activeItemNumbers : []
+    for (var i = 0; i < numbers.length; i++) {
+      var item = findItem(numbers[i])
+      if (item) itemLines.push('#' + item.number + ' ' + clip(item.title, 60) + ' [' + itemStatusLabel(item.status) + ']')
+    }
+    appendField(screen, '关联活跃任务', itemLines.length > 0 ? itemLines : ['暂无关联活跃任务'])
+
+    if (bot.worktree) {
+      var wt = bot.worktree
+      appendField(screen, '最近工作区与分支', [(wt.name || wt.repo || '工作区') + (wt.repo ? ' · ' + wt.repo : ''), '分支：' + (wt.branch || '（工作区无分支）') + ' · 状态：' + (wt.status || '—') + ' · ' + fmtRelative(wt.updatedAt)])
+    } else {
+      appendField(screen, '最近工作区与分支', ['暂无 24h 内活跃工作区'])
+    }
+
+    var chatLines = []
+    if (bot.lastChatTitle || bot.lastAsked || bot.lastSaid) {
+      chatLines.push((bot.lastChatTitle || '最近对话') + ' · ' + fmtRelative(bot.lastActivityAt))
+      if (bot.lastAsked) chatLines.push('问：' + clip(bot.lastAsked, 120))
+      if (bot.lastSaid) chatLines.push('答：' + clip(bot.lastSaid, 120))
+    } else {
+      chatLines.push('暂无对话摘要')
+    }
+    appendField(screen, '最近对话摘要', chatLines)
+
+    var groups = Array.isArray(bot.groupTitles) && bot.groupTitles.length > 0 ? bot.groupTitles.join('、') : '单兵工作室'
+    appendField(screen, '所属房间', groups)
+    chassis.appendChild(screen)
+
+    var side = el('div', 'tv-side')
+    side.appendChild(el('div', 'tv-ch', 'CH 01'))
+    var dials = el('div', 'tv-dials')
+    dials.appendChild(el('div', 'tv-dial'))
+    dials.appendChild(el('div', 'tv-dial'))
+    side.appendChild(dials)
+    var speaker = el('div', 'tv-speaker')
+    for (var s = 0; s < 6; s++) speaker.appendChild(el('span'))
+    side.appendChild(speaker)
+    var ledRow = el('div', 'tv-led-row')
+    ledRow.appendChild(el('span', 'tv-led'))
+    ledRow.appendChild(el('span', '', 'ON'))
+    side.appendChild(ledRow)
+    var off = el('button', 'tv-off', '⏻ 关机')
+    off.type = 'button'
+    off.addEventListener('click', closeModal)
+    side.appendChild(off)
+    chassis.appendChild(side)
+
+    unit.appendChild(chassis)
+    return unit
+  }
+
+  function buildItemCard(item, showRoom) {
+    var card = el('div', 'bb-item')
+    var head = el('div', 'bb-item-head')
+    head.appendChild(el('span', 'bb-item-title', '#' + item.number + ' ' + item.title))
+    head.appendChild(el('span', 'bb-pill ' + itemPillClass(item.status), itemStatusLabel(item.status)))
+    card.appendChild(head)
+    if (item.doneMeans) card.appendChild(el('div', 'bb-item-line', '🎯 完成标准：' + item.doneMeans))
+    if (item.wait) card.appendChild(el('div', 'bb-item-line warn', '⏳ 等待：' + item.wait))
+    if (item.question) card.appendChild(el('div', 'bb-item-line ask', '❓ 待拍板：' + item.question))
+    var meta = '负责人：' + (item.ownerName || '—')
+    if (item.assigneeName && item.assigneeName !== item.ownerName) meta += ' · 执行：' + item.assigneeName
+    if (showRoom && item.chatTitle) meta += ' · 房间：' + item.chatTitle
+    meta += ' · 更新：' + fmtRelative(item.updatedAt)
+    card.appendChild(el('div', 'bb-item-line', meta))
+    return card
+  }
+
+  function buildBoardModal(room) {
+    var board = el('div', 'big-board')
+    var head = el('div', 'bb-head')
+    head.appendChild(el('h3', 'bb-title', '📋 ' + room.title + ' · 大黑板'))
+    var close = el('button', 'close-chalk', '✕ 收起')
+    close.type = 'button'
+    close.addEventListener('click', closeModal)
+    head.appendChild(close)
+    board.appendChild(head)
+
+    board.appendChild(el('div', 'bb-mission-banner', room.blackboard.mission + ' ｜ ' + room.blackboard.wait))
+
+    var strip = el('div', 'bb-flow-strip')
+    strip.appendChild(el('span', 'bb-step now', room.blackboard.mission))
+    strip.appendChild(el('span', 'bb-step done', room.blackboard.progress))
+    strip.appendChild(el('span', 'bb-step wait', room.blackboard.wait))
+    board.appendChild(strip)
+
+    var items = roomItems(room)
+    var secTitle = el('div', 'bb-sec-title')
+    secTitle.textContent = '📌 活跃任务清单（' + items.length + '）'
+    board.appendChild(secTitle)
+    if (items.length === 0) {
+      board.appendChild(el('div', 'bb-empty', '本房间暂无活跃任务，全员待命'))
+    } else {
+      var list = el('div', 'bb-item-list')
+      for (var i = 0; i < items.length; i++) list.appendChild(buildItemCard(items[i], false))
+      board.appendChild(list)
+    }
+
+    var rosterTitle = el('div', 'bb-sec-title')
+    var members = roomMembers(room)
+    rosterTitle.textContent = '👥 全员花名册（' + members.length + '）'
+    board.appendChild(rosterTitle)
+    var roster = el('div', 'bb-roster')
+    for (var m = 0; m < members.length; m++) {
+      (function (bot) {
+        var row = el('div', 'bb-row')
+        var av = el('span', 'bb-av')
+        mountAvatar(av, bot.id, 'bb-av')
+        row.appendChild(av)
+        var body = el('div', 'bb-row-body')
+        body.appendChild(el('strong', '', bot.name))
+        body.appendChild(el('div', '', botStatusLabel(bot.status) + ' · ' + (bot.bubble || '') + ' · ' + (bot.agent || '')))
+        row.appendChild(body)
+        roster.appendChild(row)
+      })(members[m])
+    }
+    if (members.length === 0) roster.appendChild(el('div', 'bb-empty', '暂无成员'))
+    board.appendChild(roster)
+
+    return board
+  }
+
+  function buildBossModal() {
+    var board = el('div', 'big-board')
+    var allItems = state.snapshot.items || []
+    var needs = []
+    for (var i = 0; i < allItems.length; i++) {
+      if (allItems[i].status === 'needs_you') needs.push(allItems[i])
+    }
+    var head = el('div', 'bb-head')
+    head.appendChild(el('h3', 'bb-title', '👑 老板门 · 待拍板汇总（' + needs.length + '）'))
+    var close = el('button', 'close-chalk', '✕ 收起')
+    close.type = 'button'
+    close.addEventListener('click', closeModal)
+    head.appendChild(close)
+    board.appendChild(head)
+
+    if (needs.length === 0) {
+      board.appendChild(el('div', 'bb-empty', '✅ 目前没有需要老板拍板的事项'))
+      return board
+    }
+    var banner = el('div', 'bb-mission-banner', '⏳ 以下 ' + needs.length + ' 项正等待老板拍板：')
+    board.appendChild(banner)
+    var list = el('div', 'bb-item-list')
+    for (var n = 0; n < needs.length; n++) list.appendChild(buildItemCard(needs[n], true))
+    board.appendChild(list)
+    return board
+  }
+
+  function renderModal() {
+    if (!dom.modalLayer || !dom.modalContent) return
+    clearNode(dom.modalContent)
+    if (!state.modal || !state.snapshot) {
+      dom.modalLayer.hidden = true
+      return
+    }
+    if (state.modal.type === 'bot') {
+      var bot = findBot(state.modal.botId)
+      if (!bot) {
+        state.modal = null
+        dom.modalLayer.hidden = true
+        return
+      }
+      dom.modalContent.appendChild(buildBotTv(bot))
+    } else if (state.modal.type === 'board') {
+      var room = null
+      for (var i = 0; i < state.snapshot.rooms.length; i++) {
+        if (state.snapshot.rooms[i].key === state.modal.roomKey) room = state.snapshot.rooms[i]
+      }
+      if (!room) {
+        state.modal = null
+        dom.modalLayer.hidden = true
+        return
+      }
+      dom.modalContent.appendChild(buildBoardModal(room))
+    } else if (state.modal.type === 'boss') {
+      dom.modalContent.appendChild(buildBossModal())
+    } else {
+      state.modal = null
+      dom.modalLayer.hidden = true
+      return
+    }
+    dom.modalLayer.hidden = false
+  }
+
+  /* ---------- Wiring ---------- */
+  function renderAll() {
+    updateIndicator()
+    renderWarnings()
+    renderDoorTabs()
+    renderView()
+    renderModal()
+    if (dom.footNote) {
+      dom.footNote.textContent = state.snapshot
+        ? '实时同步 · 每 ' + state.snapshot.refreshIntervalSec + ' 秒采集 · 隐藏 ' + state.snapshot.hideInactiveGroupsDays + ' 天无活动群组 · 数据更新于 ' + fmtTime(state.snapshot.generatedAt)
+        : '实时同步 · 等待 Worker 数据'
+    }
+  }
+
+  function doRefresh() {
+    if (state.refreshing) return
+    if (!api || !api.plugin || typeof api.plugin.request !== 'function') {
+      state.connectionError = '当前面板无法连接 Worker'
+      renderAll()
+      return
+    }
+    state.refreshing = true
+    updateIndicator()
+    Promise.resolve(api.plugin.request('office.refresh')).then(function (snapshot) {
+      state.refreshing = false
+      if (state.paused) {
+        state.paused = false
+        state.pendingSnapshot = null
+      }
+      applySnapshot(snapshot, { force: true })
+      updateIndicator()
+    }).catch(function (error) {
+      state.refreshing = false
+      state.connectionError = '刷新失败：' + errorMessage(error)
+      updateIndicator()
+      renderWarnings()
+    })
+  }
+
+  function bindControls() {
+    dom.btnRefresh.addEventListener('click', doRefresh)
+    dom.btnPause.addEventListener('click', function () {
+      state.paused = !state.paused
+      if (!state.paused && state.pendingSnapshot) {
+        var pending = state.pendingSnapshot
+        state.pendingSnapshot = null
+        applySnapshot(pending, { force: true })
+      } else {
+        updateIndicator()
+      }
+    })
+    dom.btnView.addEventListener('click', function () {
+      state.viewMode = state.effectiveView === 'pixel' ? 'compact' : 'pixel'
+      state.effectiveView = computeEffectiveView()
+      renderView()
+      updateIndicator()
+    })
+    dom.modalBackdrop.addEventListener('click', closeModal)
+    document.addEventListener('keydown', function (event) {
+      if (event && (event.key === 'Escape' || event.key === 'Esc')) closeModal()
+    })
+  }
+
+  function watchWidth() {
+    state.containerWidth = measureWidth()
+    state.effectiveView = computeEffectiveView()
+    if (typeof ResizeObserver === 'function' && dom.app) {
+      try {
+        resizeObserver = new ResizeObserver(function (entries) {
+          var width = entries && entries[0] && entries[0].contentRect ? entries[0].contentRect.width : measureWidth()
+          if (!width) width = measureWidth()
+          if (width === state.containerWidth) return
+          state.containerWidth = width
+          var nextView = computeEffectiveView()
+          if (nextView !== state.effectiveView) {
+            state.effectiveView = nextView
+            renderView()
+            updateIndicator()
+          }
+        })
+        resizeObserver.observe(dom.app)
+      } catch (error) {
+        resizeObserver = null
+      }
+    }
+    window.addEventListener('resize', function () {
+      var width = measureWidth()
+      if (width === state.containerWidth) return
+      state.containerWidth = width
+      var nextView = computeEffectiveView()
+      if (nextView !== state.effectiveView) {
+        state.effectiveView = nextView
+        renderView()
+        updateIndicator()
+      }
+    })
+  }
+
+  function bindTheme() {
+    state.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light'
+    document.documentElement.dataset.poTheme = state.theme
+    if (typeof orca === 'undefined' || !orca || typeof orca.on !== 'function') return
+    try {
+      // Live light/dark switch; Orca also updates --orca-* variables in place.
+      orca.on('theme', function (theme) {
+        state.theme = theme && theme.colorScheme === 'dark' ? 'dark' : 'light'
+        document.documentElement.dataset.poTheme = state.theme
+      })
+    } catch (error) {
+      // Theme listener is best-effort; CSS variables still update in place.
+    }
+  }
+
+  function startClock() {
+    if (clockTimer !== null) clearInterval(clockTimer)
+    clockTimer = setInterval(function () {
+      updateIndicator()
+    }, 1000)
+    window.addEventListener('pagehide', function () {
+      if (clockTimer !== null) {
+        clearInterval(clockTimer)
+        clockTimer = null
+      }
+      if (resizeObserver) {
+        try { resizeObserver.disconnect() } catch (error) {}
+        resizeObserver = null
+      }
+    })
+  }
+
+  function boot() {
+    dom.app = byId('app')
+    dom.syncDot = byId('sync-dot')
+    dom.syncText = byId('sync-text')
+    dom.btnRefresh = byId('btn-refresh')
+    dom.btnPause = byId('btn-pause')
+    dom.btnView = byId('btn-view')
+    dom.warnBar = byId('warn-bar')
+    dom.doorTabs = byId('door-tabs')
+    dom.viewPixel = byId('view-pixel')
+    dom.viewCompact = byId('view-compact')
+    dom.modalLayer = byId('modal-layer')
+    dom.modalBackdrop = byId('modal-backdrop')
+    dom.modalContent = byId('modal-content')
+    dom.emptyState = byId('empty-state')
+    dom.footNote = byId('foot-note')
+
+    bindControls()
+    bindTheme()
+    watchWidth()
+    startClock()
+
+    if (api && api.plugin && typeof api.plugin.on === 'function') {
+      try {
+        api.plugin.on('office.snapshot', function (snapshot) {
+          applySnapshot(snapshot)
+        })
+      } catch (error) {
+        state.connectionError = '订阅实时快照失败：' + errorMessage(error)
+      }
+    }
+
+    renderAll()
+
+    if (!api) {
+      state.connectionError = '未检测到 Orca 面板环境'
+      renderAll()
+      return
+    }
+
+    // Instant first paint from the stored snapshot, then request a fresh one from the worker.
+    Promise.resolve()
+      .then(function () {
+        if (api.storage && typeof api.storage.get === 'function') return api.storage.get('lastSnapshot')
+        return null
+      })
+      .then(function (stored) {
+        if (stored && !state.snapshot) applySnapshot(stored)
+      })
+      .catch(function () {})
+      .then(function () {
+        if (!api.plugin || typeof api.plugin.request !== 'function') {
+          state.connectionError = 'Worker 请求通道不可用'
+          renderAll()
+          return null
+        }
+        return api.plugin.request('office.snapshot', {}).then(function (snapshot) {
+          applySnapshot(snapshot)
+        }).catch(function (error) {
+          state.connectionError = '无法连接办公室 Worker：' + errorMessage(error)
+          updateIndicator()
+          renderWarnings()
+        })
+      })
+      .catch(function () {})
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot)
+  } else {
+    boot()
+  }
+})()
+</script>
+</body>
+</html>

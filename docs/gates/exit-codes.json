@@ -1,0 +1,27 @@
+[
+  {
+    "gate": "tsc",
+    "exit": 0,
+    "file": "docs/gates/tsc.log"
+  },
+  {
+    "gate": "validate",
+    "exit": 0,
+    "file": "docs/gates/validate.json"
+  },
+  {
+    "gate": "test",
+    "exit": 0,
+    "file": "docs/gates/test.json"
+  },
+  {
+    "gate": "check",
+    "exit": 0,
+    "file": "docs/gates/check.json"
+  },
+  {
+    "gate": "inspect",
+    "exit": 0,
+    "file": "docs/gates/inspect.json"
+  }
+]
