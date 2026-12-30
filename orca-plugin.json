@@ -2,9 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
   "manifestVersion": 2,
   "id": "pixel-bot-office",
-  "publisher": "13046434521",
   "name": "Pixel Office",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Live auto-refreshing Pixel Office board: dynamically discovers groups, bots, tasks and workspaces, with a status bar item and a side panel. The panel UI automatically follows English and Chinese.",
   "author": {
     "name": "13046434521"
