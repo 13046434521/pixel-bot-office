@@ -11,6 +11,7 @@ import type {
   OfficeWorktree
 } from '../protocol'
 import { emptySnapshot } from '../protocol'
+import { MAX_SUMMARY_LEN, SUMMARY_READ_LIMIT, parseActivityEntries, toolLabel } from './activity'
 import type { BotHome } from './avatar'
 
 export const CLI_CONCURRENCY = 4
@@ -228,6 +229,12 @@ function parseItem(
     record.chat && typeof record.chat === 'object'
       ? clipText((record.chat as Record<string, unknown>).title, 60)
       : clipText(record.chatTitle, 60)
+  const chatId =
+    record.chat && typeof record.chat === 'object'
+      ? typeof (record.chat as Record<string, unknown>).id === 'string'
+        ? ((record.chat as Record<string, unknown>).id as string)
+        : ''
+      : ''
   const waitRecord = record.wait
   const waitText =
     waitRecord && typeof waitRecord === 'object'
@@ -264,6 +271,7 @@ function parseItem(
     wait: clipText(waitText, 140),
     question: clipText(questionText, 140),
     chatTitle: chatTitle || clipText(fallbackChatTitle, 60),
+    chatId,
     ownerName: ownerName || clipText(fallbackOwner, 60),
     assigneeName,
     updatedAt
@@ -559,6 +567,7 @@ export async function collectOfficeSnapshot(
 
   const botStatus = new Map<string, BotWorkStatus>()
   const botSummaries = new Map<string, OfficeBot>()
+  const activityTargetByBot = new Map<string, string>()
   for (const bot of bots) {
     const chats = chatsByBot.get(bot.name) ?? []
     const openChat = chats
@@ -574,6 +583,23 @@ export async function collectOfficeSnapshot(
       ) {
         summaryChat = chat
       }
+    }
+    const homeChat = chats.find((chat) => chat.home && !chat.closed) ?? null
+    if (openChat || summaryChat) {
+      activityTargetByBot.set(bot.name, (openChat ?? summaryChat)?.id ?? '')
+    }
+    const groupChats: Array<{ title: string; chatId: string }> = []
+    for (const group of activeGroups) {
+      if (!group.members.includes(bot.name)) continue
+      const candidates = chats.filter(
+        (chat) =>
+          !chat.closed &&
+          chat.id.startsWith(GROUP_CHAT_PREFIX) &&
+          chat.title === group.title
+      )
+      if (candidates.length === 0) continue
+      candidates.sort((left, right) => (right.lastActivityAt ?? 0) - (left.lastActivityAt ?? 0))
+      groupChats.push({ title: clipText(group.title, 60), chatId: candidates[0].id })
     }
     const assigned = allItems.filter(
       (item) => item.ownerName === bot.name || item.assigneeName === bot.name
@@ -603,10 +629,46 @@ export async function collectOfficeSnapshot(
         .filter((value, index, list) => list.indexOf(value) === index)
         .sort((left, right) => left - right),
       groupTitles: groupTitlesByBot.get(bot.name) ?? [],
+      groupChats,
+      homeChatId: homeChat?.id ?? '',
+      lastChatId: summaryChat?.id ?? '',
+      activitySummary: '',
       worktree: pickWorktree(bot.name, worktrees),
       hasLocalAvatar: homeAvatarIds.has(bot.id)
     }
     botSummaries.set(bot.name, summary)
+  }
+
+  // 6b. One-line activity summary for working bots only (best effort, silent '' on failure).
+  const workingBots = bots.filter((bot) => botStatus.get(bot.name) === 'working')
+  if (workingBots.length > 0) {
+    const summaryResults = await runLimited(
+      workingBots.map((bot) => async (): Promise<string> => {
+        const sessionId = activityTargetByBot.get(bot.name) ?? ''
+        if (!sessionId) return ''
+        try {
+          const raw = await deps.runOrca(['agent', 'read', sessionId, '--limit', SUMMARY_READ_LIMIT, '--json'])
+          const { steps } = parseActivityEntries(raw)
+          for (let index = steps.length - 1; index >= 0; index -= 1) {
+            const step = steps[index]
+            if (step.kind === 'tool') return clipText(`🔧 ${toolLabel(step.toolName)}`, MAX_SUMMARY_LEN)
+          }
+          for (let index = steps.length - 1; index >= 0; index -= 1) {
+            const step = steps[index]
+            if (step.kind === 'message') return clipText(step.label, 40)
+          }
+          return ''
+        } catch {
+          return ''
+        }
+      }),
+      CLI_CONCURRENCY
+    )
+    workingBots.forEach((bot, index) => {
+      const outcome = summaryResults[index]
+      const summary = botSummaries.get(bot.name)
+      if (summary) summary.activitySummary = outcome && outcome.ok ? String(outcome.value ?? '') : ''
+    })
   }
 
   // 7. Build rooms: one per active group + solo studio for ungrouped bots.
@@ -708,6 +770,7 @@ export async function collectOfficeSnapshot(
     wait: item.wait,
     question: item.question,
     chatTitle: item.chatTitle,
+    chatId: item.chatId,
     ownerName: item.ownerName,
     assigneeName: item.assigneeName,
     updatedAt: item.updatedAt

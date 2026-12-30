@@ -11,6 +11,11 @@ export interface OfficeWorktree {
   updatedAt: number | null
 }
 
+export interface OfficeBotGroupChat {
+  title: string
+  chatId: string
+}
+
 export interface OfficeBot {
   id: string
   name: string
@@ -25,6 +30,14 @@ export interface OfficeBot {
   lastChatTitle: string
   activeItemNumbers: number[]
   groupTitles: string[]
+  /** Active-group chats of this bot: group title -> the bot's open `bot-group-member-*` session id. */
+  groupChats: OfficeBotGroupChat[]
+  /** The bot's home chat id (`home === true`, not closed); '' when absent. */
+  homeChatId: string
+  /** Chat id backing lastChatTitle / lastAsked / lastSaid; '' when absent. */
+  lastChatId: string
+  /** One-line latest action label for working bots ('' otherwise, <= 60 chars). */
+  activitySummary: string
   worktree: OfficeWorktree | null
   hasLocalAvatar: boolean
 }
@@ -39,6 +52,8 @@ export interface OfficeItem {
   wait: string
   question: string
   chatTitle: string
+  /** Chat id the item belongs to ('' when unknown); powers one-click chat jumps. */
+  chatId: string
   ownerName: string
   assigneeName: string
   updatedAt: number | null
@@ -98,6 +113,34 @@ export interface AvatarResponse {
   reason?: 'not_found' | 'too_large' | 'error'
 }
 
+export interface OpenChatResponse {
+  ok: boolean
+  message?: string
+  error?: string
+}
+
+export interface ActivitySession {
+  sessionId: string
+  title: string
+  state: string
+  updatedAt: number | null
+}
+
+/** Worker -> panel activity stream. `steps` is in chronological order (oldest first);
+ *  the panel renders it reversed so the newest action stays on top. */
+export type ActivityStep =
+  | { kind: 'message'; label: string }
+  | { kind: 'tool'; toolName: string; toolState: string }
+
+export interface ActivityResponse {
+  ok: boolean
+  sessions: ActivitySession[]
+  sessionId: string
+  state: string
+  steps: ActivityStep[]
+  error?: string
+}
+
 export function emptySnapshot(
   now: number,
   refreshIntervalSec: number,
@@ -135,6 +178,13 @@ declare module 'orca' {
     'office.refresh': { output: OfficeSnapshot }
     /** Fetch one local avatar for a bot that has no packed thumbnail (bounded to <= 512 KB). */
     'office.avatar': { input: { botId: string }; output: AvatarResponse }
+    /** Jump the Orca main window to a bot chat: `orca bot chats open <chatId> --bot <botName> --focus`. */
+    'office.openChat': { input: { botName: string; chatId: string }; output: OpenChatResponse }
+    /** Read the live execution stream of a bot session (agent list + agent read, newest-first at the panel). */
+    'office.activity': {
+      input: { botName: string; sessionId?: string }
+      output: ActivityResponse
+    }
   }
   interface PluginPanelEvents {
     /** Pushed to every open panel after each collection, and stored as `lastSnapshot`. */

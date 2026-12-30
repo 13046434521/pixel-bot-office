@@ -511,16 +511,44 @@
     overflow: visible;
   }
   .seat-spot:hover { z-index: 18; }
-  .seat-spot:hover .seat-bubble { transform: translate(-50%, -2px); box-shadow: 2.5px 3px 0 rgba(15, 23, 42, 0.85); }
+  .seat-spot, .desk {
+    transition: left 0.35s ease, top 0.35s ease, width 0.35s ease, height 0.35s ease;
+  }
+  .seat-spot:hover .seat-bubble-col { transform: translateX(-50%) translateY(-2px); }
   .seat-spot:hover .seat-plate { background: #fde047; color: #0f172a; border-color: #0f172a; }
 
-  .seat-bubble {
+  .seat-bubble-col {
     position: absolute;
     top: 0;
     left: 50%;
     transform: translateX(-50%);
     z-index: 4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
     max-width: 98%;
+    transition: transform 0.14s;
+  }
+  .seat-activity {
+    font-size: clamp(7px, 0.82vw, 9.5px);
+    font-weight: 700;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.82);
+    color: #fde68a;
+    border: 1px solid rgba(253, 230, 138, 0.65);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-height: 12px;
+    line-height: 1.35;
+  }
+  .seat-activity[hidden] { display: block !important; visibility: hidden; }
+
+  .seat-bubble {
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -532,7 +560,7 @@
     background: #ffffff;
     color: #0f172a;
     box-shadow: 1.5px 1.5px 0 rgba(15, 23, 42, 0.65);
-    transition: transform 0.14s, box-shadow 0.14s;
+    transition: background 0.14s, color 0.14s;
   }
   .seat-bubble.green { background: #dcfce7; color: #14532d; }
   .seat-bubble.amber { background: #fef3c7; color: #78350f; }
@@ -585,6 +613,212 @@
     overflow: hidden;
     text-overflow: ellipsis;
     transition: background 0.14s, color 0.14s, border-color 0.14s;
+  }
+
+  .wb-enter-group {
+    cursor: pointer;
+    font-size: clamp(7px, 0.82vw, 9.5px);
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: #dcfce7;
+    color: #14532d;
+    border: 1.5px solid #0f172a;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .wb-enter-group:hover { background: #ffffff; }
+
+  /* One-click chat jump buttons */
+  .jump-btn {
+    cursor: pointer;
+    flex-shrink: 0;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1.5px solid var(--po-border);
+    background: var(--po-card-bg);
+    color: var(--po-card-fg);
+    white-space: nowrap;
+    transition: background 0.14s, transform 0.1s;
+  }
+  .jump-btn:hover { background: var(--po-accent); transform: translateY(-1px); }
+  .jump-btn.hot {
+    border: 2px solid #b45309;
+    background: #fef3c7;
+    color: #78350f;
+    box-shadow: 2px 2px 0 rgba(15, 23, 42, 0.6);
+  }
+  .jump-btn.hot:hover { background: #fde68a; }
+  .jump-btn:disabled { opacity: 0.65; cursor: wait; }
+  .bb-item-actions { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+
+  .flash-update {
+    outline: 2px solid #fde047;
+    outline-offset: 1px;
+    background: rgba(253, 224, 71, 0.14);
+    border-radius: 6px;
+  }
+
+  .toast-err {
+    position: absolute;
+    left: 50%;
+    bottom: 10px;
+    transform: translateX(-50%);
+    z-index: 60;
+    background: #7f1d1d;
+    color: #fee2e2;
+    border: 2px solid #fca5a5;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    max-width: 92%;
+    overflow-wrap: anywhere;
+    box-shadow: 3px 3px 0 rgba(15, 23, 42, 0.6);
+  }
+
+  /* Room chips inside the CRT TV (所属房间) */
+  .tv-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    max-height: 84px;
+    overflow-y: auto;
+    min-width: 0;
+  }
+  .tv-chip {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    padding: 1px 8px;
+    border-radius: 999px;
+    border: 1.5px solid #0f172a;
+    background: #e2e8f0;
+    color: #1e293b;
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tv-chip.readonly { background: #f1f5f9; color: #64748b; }
+  button.tv-chip { cursor: pointer; }
+  button.tv-chip:hover { background: #fde68a; }
+
+  .tv-home-btn {
+    cursor: pointer;
+    flex-shrink: 0;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 2px solid #0f172a;
+    background: #bae6fd;
+    color: #1e3a8a;
+    white-space: nowrap;
+  }
+  .tv-home-btn:hover { background: #e0f2fe; }
+
+  /* Live activity stream inside the CRT TV */
+  .tv-act { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .tv-act-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+  .tv-act-title { font-size: 10px; font-weight: 800; color: #0f766e; }
+  .tv-act-select {
+    font: inherit;
+    font-size: 10px;
+    font-weight: 700;
+    max-width: 100%;
+    min-width: 0;
+    border: 1.5px solid #0f172a;
+    border-radius: 5px;
+    background: #ffffff;
+    color: #0f172a;
+    padding: 1px 3px;
+  }
+  .tv-act-state {
+    font-size: 9.5px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+    border: 1.5px solid #0f172a;
+    white-space: nowrap;
+  }
+  .tv-act-state.working { background: #93c5fd; color: #1e3a8a; }
+  .tv-act-state.done { background: #e2e8f0; color: #475569; }
+  .tv-act-state.unknown { background: #f1f5f9; color: #64748b; }
+  .tv-act-note {
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #b45309;
+    overflow-wrap: anywhere;
+  }
+  .tv-act-list {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    max-height: 200px;
+    overflow-y: auto;
+    min-width: 0;
+  }
+  .tv-act-step {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    min-width: 0;
+    font-size: 10.5px;
+    line-height: 1.4;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 2px 5px;
+    background: rgba(255, 255, 255, 0.72);
+    overflow-wrap: anywhere;
+  }
+  .tv-act-step .act-icon { flex-shrink: 0; }
+  .tv-act-step .act-label { min-width: 0; }
+  .tv-act-step.message .act-label { white-space: pre-wrap; }
+  .tv-act-tool {
+    font-size: 9px;
+    font-weight: 700;
+    color: #64748b;
+    flex-shrink: 0;
+  }
+  .tv-act-state-txt { font-size: 9px; font-weight: 800; color: #475569; flex-shrink: 0; }
+  .tv-act-empty {
+    font-size: 10px;
+    color: #64748b;
+    border: 1px dashed #cbd5e1;
+    border-radius: 5px;
+    padding: 5px 7px;
+    text-align: center;
+  }
+
+  /* Small task rows inside the CRT TV */
+  .tv-task-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 2px 5px;
+    background: rgba(255, 255, 255, 0.72);
+  }
+  .tv-task-text {
+    flex: 1;
+    min-width: 0;
+    font-size: 10.5px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   /* Empty / error states */
@@ -669,6 +903,20 @@
     flex-shrink: 0;
   }
   .close-chalk:hover { background: #fef08a; color: #0f172a; }
+  .bb-head-actions { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .bb-enter-group {
+    cursor: pointer;
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 2px solid #bbf7d0;
+    background: rgba(15, 23, 42, 0.35);
+    color: #bbf7d0;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .bb-enter-group:hover { background: #bbf7d0; color: #0f172a; }
 
   .bb-mission-banner {
     background: rgba(254, 240, 138, 0.14);
@@ -1243,6 +1491,48 @@
   var clockTimer = null
   var resizeObserver = null
 
+  /* Keyed-render caches: DOM nodes are reused across snapshots and only texts/classes move. */
+  var doorCache = { tabs: new Map(), hintEl: null }
+  var sceneCache = { sig: '', scene: null, seats: new Map(), H: 600, board: null, door: null, badgeEl: null, emptyMsg: '' }
+  var compactCache = { sig: '', cards: new Map(), emptyMsg: '' }
+  var modalCache = { key: '', type: '', node: null, refs: null }
+  var modalTimers = []
+  var actPoll = { timer: null, inFlight: false, botId: '', manual: false, sessionId: '', failed: false }
+
+  var TOOL_LABELS = {
+    execute: '执行命令',
+    shell: '执行终端命令',
+    bash: '执行命令',
+    read_file: '读文件',
+    read: '读文件',
+    write_file: '写文件',
+    write: '写文件',
+    edit: '改文件',
+    edit_file: '改文件',
+    websearch: '网页搜索',
+    web_search: '网页搜索',
+    invoke_subagent: '派生子代理',
+    task: '派生子代理',
+    agent: '派生子代理',
+    exit_plan_mode: '提交方案拍板',
+    glob: '查找文件',
+    find: '查找文件',
+    grep: '搜索内容',
+    search: '搜索内容'
+  }
+
+  function toolLabel(name) {
+    var key = String(name || '').trim()
+    if (!key) return '调用工具'
+    return TOOL_LABELS[key] || TOOL_LABELS[key.toLowerCase()] || key
+  }
+
+  function toolStateLabel(state) {
+    if (state === 'completed') return '✓ 已完成'
+    if (state === 'running' || state === 'in_progress' || state === 'pending' || state === 'executing') return '⏳ 执行中'
+    return state ? String(state) : ''
+  }
+
   function byId(id) { return document.getElementById(id) }
 
   function el(tag, className, text) {
@@ -1284,6 +1574,13 @@
     if (diff < 3600000) return Math.floor(diff / 60000) + ' 分钟前'
     if (diff < 86400000) return Math.floor(diff / 3600000) + ' 小时前'
     return Math.floor(diff / 86400000) + ' 天前'
+  }
+
+  function fmtClock(timestamp) {
+    if (!timestamp) return '—'
+    var date = new Date(timestamp)
+    if (isNaN(date.getTime())) return '—'
+    return pad2(date.getHours()) + ':' + pad2(date.getMinutes())
   }
 
   var ITEM_STATUS_LABEL = {
@@ -1349,6 +1646,87 @@
       if (state.snapshot.items[i].number === number) return state.snapshot.items[i]
     }
     return null
+  }
+
+  function roomByKey(key) {
+    if (!state.snapshot || !Array.isArray(state.snapshot.rooms)) return null
+    for (var i = 0; i < state.snapshot.rooms.length; i++) {
+      if (state.snapshot.rooms[i].key === key) return state.snapshot.rooms[i]
+    }
+    return null
+  }
+
+  /* Group-room -> one member's bot-group-member chat id (group title === room title). */
+  function findGroupChatForRoom(room) {
+    if (!room || room.kind !== 'group') return null
+    var members = roomMembers(room)
+    for (var i = 0; i < members.length; i++) {
+      var bot = members[i]
+      var chats = Array.isArray(bot.groupChats) ? bot.groupChats : []
+      for (var j = 0; j < chats.length; j++) {
+        if (chats[j].title === room.title && chats[j].chatId) {
+          return { botName: bot.name, chatId: chats[j].chatId }
+        }
+      }
+    }
+    return null
+  }
+
+  /* ---------- One-click chat jump (office.openChat) ---------- */
+  function toastError(message) {
+    var host = dom.modalContent || dom.app
+    if (!host) return
+    var old = host.querySelector('.toast-err')
+    if (old && old.parentNode) old.parentNode.removeChild(old)
+    var note = el('div', 'toast-err', message)
+    host.appendChild(note)
+    setTimeout(function () {
+      if (note.parentNode) note.parentNode.removeChild(note)
+    }, 4000)
+  }
+
+  function jumpToChat(botName, chatId, btn) {
+    if (!chatId || !botName) return
+    if (!api || !api.plugin || typeof api.plugin.request !== 'function') {
+      toastError('打开会话失败：面板未连接 Worker')
+      return
+    }
+    var original = btn ? btn.textContent : ''
+    if (btn) btn.disabled = true
+    api.plugin.request('office.openChat', { botName: botName, chatId: chatId }).then(function (res) {
+      if (btn) btn.disabled = false
+      if (res && res.ok === true) {
+        if (btn) {
+          btn.textContent = '已跳转 ✓'
+          setTimeout(function () { btn.textContent = original }, 1600)
+        }
+      } else {
+        toastError('打开会话失败：' + (res && res.error ? res.error : '未知错误'))
+      }
+    }).catch(function (err) {
+      if (btn) btn.disabled = false
+      toastError('打开会话失败：' + errorMessage(err))
+    })
+  }
+
+  function wireJumpButton(btn) {
+    btn.addEventListener('click', function (event) {
+      event.stopPropagation()
+      event.preventDefault()
+      jumpToChat(btn.dataset.botName, btn.dataset.chatId, btn)
+    })
+  }
+
+  function setupJumpButton(btn, botName, chatId, hot, label) {
+    if (!chatId || !botName) {
+      btn.hidden = true
+      return
+    }
+    btn.hidden = false
+    btn.className = 'jump-btn' + (hot ? ' hot' : '')
+    btn.textContent = label
+    btn.dataset.botName = botName
+    btn.dataset.chatId = chatId
   }
 
   function roomItems(room) {
@@ -1454,12 +1832,39 @@
     return value
   }
 
+  function businessCopy(snapshot) {
+    var copy = {}
+    for (var key in snapshot) {
+      if (key !== 'generatedAt') copy[key] = snapshot[key]
+    }
+    return copy
+  }
+
+  /* Business-level equality: everything except the pure collection timestamp. */
+  function snapshotBusinessEqual(previous, next) {
+    if (!previous || !next) return false
+    if (previous === next) return true
+    return JSON.stringify(businessCopy(previous)) === JSON.stringify(businessCopy(next))
+  }
+
   function applySnapshot(value, options) {
     var snapshot = normalizeSnapshot(value)
     if (!snapshot) return
     if (state.paused && !(options && options.force)) {
       state.pendingSnapshot = snapshot
       updateIndicator()
+      return
+    }
+    var force = options && options.force
+    if (!force && state.snapshot && snapshotBusinessEqual(state.snapshot, snapshot)) {
+      // Same business data: swap the reference, refresh timestamps only, never re-render.
+      state.snapshot = snapshot
+      state.receivedAt = Date.now()
+      state.connectionError = ''
+      updateIndicator()
+      if (dom.footNote) {
+        dom.footNote.textContent = '实时同步 · 每 ' + state.snapshot.refreshIntervalSec + ' 秒采集 · 隐藏 ' + state.snapshot.hideInactiveGroupsDays + ' 天无活动群组 · 数据更新于 ' + fmtTime(state.snapshot.generatedAt)
+      }
       return
     }
     state.snapshot = snapshot
@@ -1545,35 +1950,61 @@
     dom.warnBar.textContent = '⚠️ 局部采集异常：' + parts.join('；')
   }
 
+  function createDoorTab(roomKey) {
+    var button = el('button', 'door-tab')
+    button.type = 'button'
+    var dot = el('span', 'door-dot grey')
+    var label = el('span', 'door-tab-label')
+    button.appendChild(dot)
+    button.appendChild(label)
+    button.addEventListener('click', function () {
+      state.activeRoomKey = roomKey
+      if (state.effectiveView === 'compact') {
+        state.viewMode = 'pixel'
+        state.effectiveView = computeEffectiveView()
+      }
+      renderDoorTabs()
+      renderView()
+      updateIndicator()
+    })
+    return { root: button, dot: dot, label: label }
+  }
+
   function renderDoorTabs() {
     if (!dom.doorTabs) return
-    clearNode(dom.doorTabs)
     var rooms = state.snapshot && Array.isArray(state.snapshot.rooms) ? state.snapshot.rooms : []
+    var seen = new Set()
     for (var i = 0; i < rooms.length; i++) {
       (function (room) {
-        var button = el('button', 'door-tab' + (room.key === state.activeRoomKey ? ' active' : ''))
-        button.type = 'button'
-        button.title = '切换到 ' + room.title
-        var dot = el('span', 'door-dot ' + (room.needsYouCount > 0 ? 'amber' : room.workingCount > 0 ? 'green' : 'grey'))
-        button.appendChild(dot)
+        var tab = doorCache.tabs.get(room.key)
+        if (!tab) {
+          tab = createDoorTab(room.key)
+          doorCache.tabs.set(room.key, tab)
+          dom.doorTabs.appendChild(tab.root)
+        }
+        seen.add(room.key)
+        tab.dot.className = 'door-dot ' + (room.needsYouCount > 0 ? 'amber' : room.workingCount > 0 ? 'green' : 'grey')
         var count = Array.isArray(room.memberIds) ? room.memberIds.length : 0
-        var label = room.title + '（' + count + '人' + (room.needsYouCount > 0 ? ' · 待拍板' + room.needsYouCount : '') + '）'
-        button.appendChild(el('span', 'door-tab-label', '🚪 ' + label))
-        button.addEventListener('click', function () {
-          state.activeRoomKey = room.key
-          if (state.effectiveView === 'compact') {
-            state.viewMode = 'pixel'
-            state.effectiveView = computeEffectiveView()
-          }
-          renderDoorTabs()
-          renderView()
-          updateIndicator()
-        })
-        dom.doorTabs.appendChild(button)
+        tab.label.textContent = '🚪 ' + room.title + '（' + count + '人' + (room.needsYouCount > 0 ? ' · 待拍板' + room.needsYouCount : '') + '）'
+        tab.root.className = 'door-tab' + (room.key === state.activeRoomKey ? ' active' : '')
+        tab.root.title = '切换到 ' + room.title
       })(rooms[i])
     }
+    doorCache.tabs.forEach(function (tab, key) {
+      if (!seen.has(key)) {
+        if (tab.root.parentNode) tab.root.parentNode.removeChild(tab.root)
+        doorCache.tabs.delete(key)
+      }
+    })
     if (rooms.length === 0) {
-      dom.doorTabs.appendChild(el('span', 'door-hint', state.snapshot ? '暂无房间' : '连接中...'))
+      if (!doorCache.hintEl) {
+        doorCache.hintEl = el('span', 'door-hint')
+        dom.doorTabs.appendChild(doorCache.hintEl)
+      }
+      doorCache.hintEl.textContent = state.snapshot ? '暂无房间' : '连接中...'
+    } else if (doorCache.hintEl) {
+      if (doorCache.hintEl.parentNode) doorCache.hintEl.parentNode.removeChild(doorCache.hintEl)
+      doorCache.hintEl = null
     }
   }
 
@@ -1599,43 +2030,123 @@
     return desk
   }
 
-  function makeSeat(bot, cx, seatTop, seatW, H, index) {
+  function makeDesk(index) {
+    var desk = el('div', 'desk' + (index === 0 ? ' mahogany' : ''))
+    desk.appendChild(el('div', 'desk-top'))
+    desk.appendChild(el('div', 'desk-front'))
+    var computer = el('div', 'desk-computer')
+    var svg = cloneTemplate('computer-tpl')
+    if (svg) computer.appendChild(svg)
+    desk.appendChild(computer)
+    var propColors = ['#22c55e', '#38bdf8', '#f97316', '#a855f7', '#fef08a']
+    var prop = el('span', 'desk-prop' + (index % 2 === 1 ? ' right' : ''))
+    prop.style.background = propColors[index % propColors.length]
+    desk.appendChild(prop)
+    return desk
+  }
+
+  function seatLayout(index, rowIndex, rowLen) {
+    var seatW = rowLen <= 1 ? 300 : 260
+    var centers = { 1: [480], 2: [300, 660], 3: [170, 480, 790] }
+    var cx = (centers[rowLen] || [480])[index % 3] || 480
+    return {
+      cx: cx,
+      seatW: seatW,
+      deskTop: 266 + rowIndex * 220,
+      seatTop: 150 + rowIndex * 220
+    }
+  }
+
+  function applyPos(node, values) {
+    for (var key in values) {
+      if (node.style[key] !== values[key]) node.style[key] = values[key]
+    }
+  }
+
+  var seatCreateCounter = 0
+
+  function createSeatEntry(bot) {
+    var index = seatCreateCounter
+    seatCreateCounter += 1
+    var desk = makeDesk(index)
+
     var seat = el('button', 'seat-spot')
     seat.type = 'button'
-    seat.style.left = ((cx - seatW / 2) / 960 * 100) + '%'
-    seat.style.top = (seatTop / H * 100) + '%'
-    seat.style.width = (seatW / 960 * 100) + '%'
-    seat.style.height = (205 / H * 100) + '%'
     seat.setAttribute('aria-label', '查看 ' + bot.name + ' 的实时明细')
-    seat.title = bot.name + ' · ' + botStatusLabel(bot.status) + '（点击打开 CRT 小电视）'
-    seat.dataset.seatBotId = bot.id
 
-    var bubble = el('span', 'seat-bubble ' + bubbleClass(bot.status), bot.bubble || botStatusLabel(bot.status))
-    seat.appendChild(bubble)
+    var bubbleCol = el('span', 'seat-bubble-col')
+    var bubble = el('span', 'seat-bubble')
+    var activity = el('span', 'seat-activity')
+    activity.hidden = true
+    bubbleCol.appendChild(bubble)
+    bubbleCol.appendChild(activity)
+    seat.appendChild(bubbleCol)
 
-    var sitter = el('span', 'sitter-figure' + (bot.status === 'working' ? ' bob' : ''))
+    var sitter = el('span', 'sitter-figure')
     var av = el('span', 'av-head')
-    mountAvatar(av, bot.id, 'av-head')
     sitter.appendChild(av)
     seat.appendChild(sitter)
 
-    var plate = el('span', 'seat-plate', bot.name + ' · ' + shortRole(bot) + ' 📺')
+    var plate = el('span', 'seat-plate')
     seat.appendChild(plate)
 
+    var entry = {
+      desk: desk,
+      seat: seat,
+      bubble: bubble,
+      activity: activity,
+      sitter: sitter,
+      plate: plate,
+      avatarBotId: '',
+      botId: bot.id
+    }
     seat.addEventListener('click', function (event) {
       event.stopPropagation()
-      openModal({ type: 'bot', botId: bot.id })
+      openModal({ type: 'bot', botId: entry.botId })
     })
-    return seat
+    return entry
   }
 
-  function buildScene(room) {
-    var members = roomMembers(room)
-    var rows = []
-    for (var i = 0; i < members.length; i += 3) rows.push(members.slice(i, i + 3))
-    if (rows.length === 0) rows.push([])
-    var H = 600 + Math.max(0, rows.length - 2) * 220
+  function updateSeatEntry(entry, bot, layout, H) {
+    applyPos(entry.desk, {
+      left: ((layout.cx - 218 / 2) / 960 * 100) + '%',
+      top: (layout.deskTop / H * 100) + '%',
+      width: (218 / 960 * 100) + '%',
+      height: (82 / H * 100) + '%'
+    })
+    applyPos(entry.seat, {
+      left: ((layout.cx - layout.seatW / 2) / 960 * 100) + '%',
+      top: (layout.seatTop / H * 100) + '%',
+      width: (layout.seatW / 960 * 100) + '%',
+      height: (205 / H * 100) + '%'
+    })
+    entry.seat.title = bot.name + ' · ' + botStatusLabel(bot.status) + '（点击打开 CRT 小电视）'
+    entry.bubble.textContent = bot.bubble || botStatusLabel(bot.status)
+    entry.bubble.className = 'seat-bubble ' + bubbleClass(bot.status)
+    if (bot.status === 'working' && bot.activitySummary) {
+      entry.activity.hidden = false
+      entry.activity.textContent = bot.activitySummary
+      entry.activity.title = bot.activitySummary
+    } else {
+      entry.activity.hidden = true
+      entry.activity.textContent = ''
+      entry.activity.title = ''
+    }
+    entry.sitter.className = 'sitter-figure' + (bot.status === 'working' ? ' bob' : '')
+    entry.plate.textContent = bot.name + ' · ' + shortRole(bot) + ' 📺'
+    if (entry.avatarBotId !== bot.id) {
+      entry.avatarBotId = bot.id
+      mountAvatar(entry.sitter.firstChild, bot.id, 'av-head')
+    }
+  }
 
+  function removeSeatEntry(entry) {
+    if (entry.desk.parentNode) entry.desk.parentNode.removeChild(entry.desk)
+    if (entry.seat.parentNode) entry.seat.parentNode.removeChild(entry.seat)
+  }
+
+  function buildSceneSkeleton(room, rows) {
+    var H = 600 + Math.max(0, rows.length - 2) * 220
     var scene = el('section', 'room-scene')
     scene.style.aspectRatio = '960 / ' + H
     scene.setAttribute('aria-label', room.title + '办公室平面图')
@@ -1650,19 +2161,25 @@
       scene.appendChild(bg)
     }
 
-    var needsYouTotal = state.snapshot.totals && typeof state.snapshot.totals.needsYou === 'number' ? state.snapshot.totals.needsYou : 0
-
-    // Chalkboard hotspot: 3 lines
+    // Chalkboard hotspot: 3 lines + group-enter jump button.
     var board = el('button', 'wall-board-spot')
     board.type = 'button'
     board.title = '点击展开 ' + room.title + ' 大黑板'
     board.dataset.action = 'open-board'
     var row1 = el('span', 'wb-row1')
-    row1.appendChild(el('span', 'wb-title', room.blackboard.mission))
-    row1.appendChild(el('span', 'wb-cta', '点我看规划'))
+    var boardTitle = el('span', 'wb-title')
+    var boardCta = el('span', 'wb-cta', '点我看规划')
+    var enterBtn = el('button', 'wb-enter-group', '进入群组 →')
+    enterBtn.type = 'button'
+    wireJumpButton(enterBtn)
+    row1.appendChild(boardTitle)
+    row1.appendChild(boardCta)
+    row1.appendChild(enterBtn)
     board.appendChild(row1)
-    board.appendChild(el('span', 'wb-sub', room.blackboard.progress))
-    board.appendChild(el('span', 'wb-wait', room.blackboard.wait))
+    var boardSub = el('span', 'wb-sub')
+    var boardWait = el('span', 'wb-wait')
+    board.appendChild(boardSub)
+    board.appendChild(boardWait)
     board.addEventListener('click', function (event) {
       event.stopPropagation()
       openModal({ type: 'board', roomKey: room.key })
@@ -1672,110 +2189,259 @@
     // Boss door hotspot
     var door = el('button', 'boss-door-spot')
     door.type = 'button'
-    door.title = needsYouTotal > 0 ? '老板门：' + needsYouTotal + ' 项待拍板' : '老板门：暂无待拍板事项'
     door.dataset.action = 'open-boss'
     door.appendChild(el('span', 'boss-door-plaque', '👑 老板门'))
-    if (needsYouTotal > 0) door.appendChild(el('span', 'boss-badge', String(needsYouTotal)))
+    var doorBadge = el('span', 'boss-badge')
+    doorBadge.hidden = true
+    door.appendChild(doorBadge)
     door.addEventListener('click', function (event) {
       event.stopPropagation()
       openModal({ type: 'boss' })
     })
     scene.appendChild(door)
 
-    // Badge
-    scene.appendChild(el('span', 'room-badge', room.title + ' · ' + members.length + '人 · ' + fmtTime(state.snapshot.generatedAt)))
+    var badge = el('span', 'room-badge')
+    scene.appendChild(badge)
 
-    // Desks and seats (three-column rows, extra rows extend the scene without clipping)
-    var seatW = rows[0].length <= 1 ? 300 : 260
-    var centerSets = { 1: [480], 2: [300, 660], 3: [170, 480, 790] }
-    for (var r = 0; r < rows.length; r++) {
-      var rowMembers = rows[r]
-      var centers = centerSets[rowMembers.length] || []
-      var deskTop = 266 + r * 220
-      var seatTop = 150 + r * 220
-      for (var c = 0; c < rowMembers.length; c++) {
-        var bot = rowMembers[c]
-        var cx = centers[c]
-        var globalIndex = r * 3 + c
-        scene.appendChild(makeDesk(cx, deskTop, H, globalIndex))
-        scene.appendChild(makeSeat(bot, cx, seatTop, seatW, H, globalIndex))
-      }
+    sceneCache.sig = room.key + '|' + rows.map(function (r) { return r.length }).join(',')
+    sceneCache.scene = scene
+    sceneCache.seats.clear()
+    sceneCache.H = H
+    sceneCache.board = { root: board, title: boardTitle, sub: boardSub, wait: boardWait, enterBtn: enterBtn }
+    sceneCache.door = { root: door, badge: doorBadge }
+    sceneCache.badgeEl = badge
+    sceneCache.emptyMsg = ''
+    clearNode(dom.viewPixel)
+    dom.viewPixel.appendChild(scene)
+  }
+
+  function updateScene(room, members, rows) {
+    var H = sceneCache.H
+    var needsYouTotal = state.snapshot.totals && typeof state.snapshot.totals.needsYou === 'number' ? state.snapshot.totals.needsYou : 0
+
+    sceneCache.board.title.textContent = room.blackboard.mission
+    sceneCache.board.sub.textContent = room.blackboard.progress
+    sceneCache.board.wait.textContent = room.blackboard.wait
+    var enterTarget = room.kind === 'group' ? findGroupChatForRoom(room) : null
+    if (enterTarget) {
+      sceneCache.board.enterBtn.hidden = false
+      sceneCache.board.enterBtn.title = '进入群组 ' + room.title
+      sceneCache.board.enterBtn.dataset.botName = enterTarget.botName
+      sceneCache.board.enterBtn.dataset.chatId = enterTarget.chatId
+    } else {
+      sceneCache.board.enterBtn.hidden = true
     }
-    return scene
+
+    sceneCache.door.root.title = needsYouTotal > 0 ? '老板门：' + needsYouTotal + ' 项待拍板' : '老板门：暂无待拍板事项'
+    if (needsYouTotal > 0) {
+      sceneCache.door.badge.hidden = false
+      sceneCache.door.badge.textContent = String(needsYouTotal)
+    } else {
+      sceneCache.door.badge.hidden = true
+    }
+
+    sceneCache.badgeEl.textContent = room.title + ' · ' + members.length + '人 · ' + fmtClock(room.lastActivityAt)
+
+    var seen = new Set()
+    for (var index = 0; index < members.length; index++) {
+      var bot = members[index]
+      var rowIndex = Math.floor(index / 3)
+      var layout = seatLayout(index, rowIndex, rows[rowIndex].length)
+      var entry = sceneCache.seats.get(bot.id)
+      if (!entry) {
+        entry = createSeatEntry(bot)
+        sceneCache.seats.set(bot.id, entry)
+        sceneCache.scene.appendChild(entry.desk)
+        sceneCache.scene.appendChild(entry.seat)
+      }
+      seen.add(bot.id)
+      updateSeatEntry(entry, bot, layout, H)
+    }
+    sceneCache.seats.forEach(function (entry, botId) {
+      if (!seen.has(botId)) {
+        removeSeatEntry(entry)
+        sceneCache.seats.delete(botId)
+      }
+    })
+  }
+
+  function resetScene(message) {
+    sceneCache.sig = ''
+    sceneCache.scene = null
+    sceneCache.seats.clear()
+    sceneCache.board = null
+    sceneCache.door = null
+    sceneCache.badgeEl = null
+    clearNode(dom.viewPixel)
+    if (message) {
+      var node = el('div', 'empty-state', message)
+      node.dataset.pixelEmpty = '1'
+      dom.viewPixel.appendChild(node)
+      sceneCache.emptyMsg = message
+    } else {
+      sceneCache.emptyMsg = ''
+    }
   }
 
   function renderPixelView() {
     if (!dom.viewPixel) return
-    clearNode(dom.viewPixel)
     if (!state.snapshot) {
-      dom.viewPixel.appendChild(el('div', 'empty-state', '正在收集办公室动态...'))
+      if (sceneCache.emptyMsg !== '正在收集办公室动态...') resetScene('正在收集办公室动态...')
       return
     }
     var room = activeRoom()
     if (!room) {
-      dom.viewPixel.appendChild(el('div', 'empty-state', '暂未发现活跃办公室房间（检查隐私或设置中的不活跃天数）'))
+      if (sceneCache.emptyMsg !== 'no-room') resetScene('暂未发现活跃办公室房间（检查隐私或设置中的不活跃天数）')
+      sceneCache.emptyMsg = 'no-room'
       return
     }
-    dom.viewPixel.appendChild(buildScene(room))
+    var members = roomMembers(room)
+    var rows = []
+    for (var i = 0; i < members.length; i += 3) rows.push(members.slice(i, i + 3))
+    if (rows.length === 0) rows.push([])
+    var sig = room.key + '|' + rows.map(function (r) { return r.length }).join(',')
+    if (!sceneCache.scene || sceneCache.sig !== sig) {
+      buildSceneSkeleton(room, rows)
+    }
+    updateScene(room, members, rows)
   }
 
-  /* ---------- Compact list renderer ---------- */
+  /* ---------- Compact list renderer (keyed reuse) ---------- */
+  function createCompactCard(roomKey) {
+    var card = el('section', 'compact-card')
+    var head = el('div', 'compact-head')
+    var title = el('div', 'compact-title')
+    var stats = el('div', 'compact-stats')
+    head.appendChild(title)
+    head.appendChild(stats)
+    card.appendChild(head)
+
+    var board = el('div', 'compact-board')
+    var mission = el('div', 'compact-board-line mission')
+    var progress = el('div', 'compact-board-line progress')
+    var wait = el('div', 'compact-board-line wait')
+    board.appendChild(mission)
+    board.appendChild(progress)
+    board.appendChild(wait)
+    var actions = el('div', 'compact-board-actions')
+    var boardBtn = el('button', 'compact-link', '📋 展开大黑板')
+    boardBtn.type = 'button'
+    boardBtn.addEventListener('click', function () { openModal({ type: 'board', roomKey: roomKey }) })
+    actions.appendChild(boardBtn)
+    board.appendChild(actions)
+    card.appendChild(board)
+
+    var list = el('div', 'compact-members')
+    card.appendChild(list)
+
+    return { root: card, title: title, stats: stats, mission: mission, progress: progress, wait: wait, list: list, rows: new Map() }
+  }
+
+  function updateCompactCard(card, room) {
+    var members = roomMembers(room)
+    card.title.textContent = '🚪 ' + room.title
+    card.stats.textContent = members.length + '人 · ' + room.workingCount + '干活' + (room.needsYouCount > 0 ? ' · 待拍板' + room.needsYouCount : '') + (room.waitingCount > 0 ? ' · 等待' + room.waitingCount : '')
+    card.mission.textContent = room.blackboard.mission
+    card.progress.textContent = room.blackboard.progress
+    card.wait.textContent = room.blackboard.wait
+
+    var seen = new Set()
+    for (var m = 0; m < members.length; m++) {
+      (function (bot) {
+        var row = card.rows.get(bot.id)
+        if (!row) {
+          var root = el('button', 'compact-member')
+          root.type = 'button'
+          root.setAttribute('aria-label', '查看 ' + bot.name + ' 的实时明细')
+          var av = el('span', 'compact-av')
+          root.appendChild(av)
+          var body = el('span', 'compact-member-body')
+          var name = el('span', 'compact-member-name')
+          var meta = el('span', 'compact-member-meta')
+          body.appendChild(name)
+          body.appendChild(meta)
+          root.appendChild(body)
+          var badge = el('span', 'compact-badge')
+          root.appendChild(badge)
+          root.addEventListener('click', function () { openModal({ type: 'bot', botId: bot.id }) })
+          row = { root: root, av: av, name: name, meta: meta, badge: badge, avatarBotId: '', botId: bot.id }
+          card.rows.set(bot.id, row)
+          card.list.appendChild(root)
+        }
+        seen.add(bot.id)
+        row.name.textContent = bot.name
+        row.meta.textContent = (bot.bubble || botStatusLabel(bot.status)) + ' · ' + clip(bot.specialty || bot.agent || '', 22)
+        row.badge.textContent = botStatusLabel(bot.status)
+        row.badge.className = 'compact-badge ' + botStatusClass(bot.status)
+        if (row.avatarBotId !== bot.id) {
+          row.avatarBotId = bot.id
+          mountAvatar(row.av, bot.id, 'compact-av')
+        }
+      })(members[m])
+    }
+    card.rows.forEach(function (row, botId) {
+      if (!seen.has(botId)) {
+        if (row.root.parentNode) row.root.parentNode.removeChild(row.root)
+        card.rows.delete(botId)
+      }
+    })
+    if (members.length === 0 && !card.emptyEl) {
+      card.emptyEl = el('div', 'bb-empty', '此房间暂无成员')
+      card.list.appendChild(card.emptyEl)
+    } else if (members.length > 0 && card.emptyEl) {
+      if (card.emptyEl.parentNode) card.emptyEl.parentNode.removeChild(card.emptyEl)
+      card.emptyEl = null
+    }
+  }
+
   function renderCompactView() {
     if (!dom.viewCompact) return
-    clearNode(dom.viewCompact)
     if (!state.snapshot) {
+      compactCache.sig = ''
+      compactCache.cards.clear()
+      clearNode(dom.viewCompact)
       dom.viewCompact.appendChild(el('div', 'empty-state', '正在收集办公室动态...'))
+      compactCache.emptyMsg = 'loading'
       return
     }
     var rooms = state.snapshot.rooms || []
     if (rooms.length === 0) {
+      compactCache.sig = ''
+      compactCache.cards.clear()
+      clearNode(dom.viewCompact)
       dom.viewCompact.appendChild(el('div', 'empty-state', '暂未发现活跃办公室房间'))
+      compactCache.emptyMsg = 'empty'
       return
     }
+    if (compactCache.emptyMsg) {
+      compactCache.emptyMsg = ''
+      clearNode(dom.viewCompact)
+    }
+    var sig = rooms.map(function (room) { return room.key }).join('|')
+    if (compactCache.sig !== sig) {
+      compactCache.sig = sig
+      compactCache.cards.clear()
+      clearNode(dom.viewCompact)
+    }
+    var seen = new Set()
     for (var i = 0; i < rooms.length; i++) {
       (function (room) {
-        var card = el('section', 'compact-card')
-        var members = roomMembers(room)
-        var head = el('div', 'compact-head')
-        head.appendChild(el('div', 'compact-title', '🚪 ' + room.title))
-        head.appendChild(el('div', 'compact-stats', members.length + '人 · ' + room.workingCount + '干活' + (room.needsYouCount > 0 ? ' · 待拍板' + room.needsYouCount : '') + (room.waitingCount > 0 ? ' · 等待' + room.waitingCount : '')))
-        card.appendChild(head)
-
-        var board = el('div', 'compact-board')
-        board.appendChild(el('div', 'compact-board-line mission', room.blackboard.mission))
-        board.appendChild(el('div', 'compact-board-line progress', room.blackboard.progress))
-        board.appendChild(el('div', 'compact-board-line wait', room.blackboard.wait))
-        var actions = el('div', 'compact-board-actions')
-        var boardBtn = el('button', 'compact-link', '📋 展开大黑板')
-        boardBtn.type = 'button'
-        boardBtn.addEventListener('click', function () { openModal({ type: 'board', roomKey: room.key }) })
-        actions.appendChild(boardBtn)
-        board.appendChild(actions)
-        card.appendChild(board)
-
-        var list = el('div', 'compact-members')
-        for (var m = 0; m < members.length; m++) {
-          (function (bot) {
-            var row = el('button', 'compact-member')
-            row.type = 'button'
-            row.setAttribute('aria-label', '查看 ' + bot.name + ' 的实时明细')
-            var av = el('span', 'compact-av')
-            mountAvatar(av, bot.id, 'compact-av')
-            row.appendChild(av)
-            var body = el('span', 'compact-member-body')
-            body.appendChild(el('span', 'compact-member-name', bot.name))
-            body.appendChild(el('span', 'compact-member-meta', (bot.bubble || botStatusLabel(bot.status)) + ' · ' + clip(bot.specialty || bot.agent || '', 22)))
-            row.appendChild(body)
-            row.appendChild(el('span', 'compact-badge ' + botStatusClass(bot.status), botStatusLabel(bot.status)))
-            row.addEventListener('click', function () { openModal({ type: 'bot', botId: bot.id }) })
-            list.appendChild(row)
-          })(members[m])
+        var card = compactCache.cards.get(room.key)
+        if (!card) {
+          card = createCompactCard(room.key)
+          compactCache.cards.set(room.key, card)
+          dom.viewCompact.appendChild(card.root)
         }
-        if (members.length === 0) list.appendChild(el('div', 'bb-empty', '此房间暂无成员'))
-        card.appendChild(list)
-        dom.viewCompact.appendChild(card)
+        seen.add(room.key)
+        updateCompactCard(card, room)
       })(rooms[i])
     }
+    compactCache.cards.forEach(function (card, key) {
+      if (!seen.has(key)) {
+        if (card.root.parentNode) card.root.parentNode.removeChild(card.root)
+        compactCache.cards.delete(key)
+      }
+    })
   }
 
   function renderView() {
@@ -1787,16 +2453,53 @@
     else renderPixelView()
   }
 
-  /* ---------- Modals ---------- */
+  /* ---------- Modals (keyed keep-alive: same target => in-place text/class updates only) ---------- */
   function openModal(modal) {
     state.modal = modal
     renderModal()
   }
 
+  function clearModalTimers() {
+    for (var i = 0; i < modalTimers.length; i++) clearTimeout(modalTimers[i])
+    modalTimers.length = 0
+  }
+
+  function flashRow(node) {
+    node.classList.add('flash-update')
+    modalTimers.push(setTimeout(function () { node.classList.remove('flash-update') }, 1200))
+  }
+
+  function teardownModal() {
+    stopActivityStream()
+    clearModalTimers()
+    modalCache.key = ''
+    modalCache.type = ''
+    modalCache.node = null
+    modalCache.refs = null
+    clearNode(dom.modalContent)
+  }
+
   function closeModal() {
-    if (!state.modal) return
+    if (!state.modal && !modalCache.node) return
     state.modal = null
-    renderModal()
+    teardownModal()
+    dom.modalLayer.hidden = true
+  }
+
+  function modalKey() {
+    if (!state.modal) return ''
+    if (state.modal.type === 'bot') return 'bot:' + state.modal.botId
+    if (state.modal.type === 'board') return 'board:' + state.modal.roomKey
+    if (state.modal.type === 'boss') return 'boss'
+    return ''
+  }
+
+  function mountModal(key, type, node, refs) {
+    modalCache.key = key
+    modalCache.type = type
+    modalCache.node = node
+    modalCache.refs = refs
+    dom.modalContent.appendChild(node)
   }
 
   function badgeStatusClass(status) {
@@ -1806,16 +2509,304 @@
     return 'green'
   }
 
-  function appendField(parent, label, lines) {
+  function appendField(parent, label) {
     var field = el('div', 'tv-field')
     field.appendChild(el('span', 'tv-label', label))
-    var list = Array.isArray(lines) ? lines : [lines]
-    for (var i = 0; i < list.length; i++) {
-      field.appendChild(el('span', 'tv-line', list[i] === undefined || list[i] === null || list[i] === '' ? '—' : list[i]))
+    var lines = []
+    for (var i = 0; i < 3; i++) {
+      var line = el('span', 'tv-line')
+      field.appendChild(line)
+      lines.push(line)
     }
     parent.appendChild(field)
+    return lines
   }
 
+  function setLines(lines, values) {
+    for (var i = 0; i < lines.length; i++) {
+      var value = i < values.length ? values[i] : ''
+      lines[i].textContent = value === undefined || value === null || value === '' ? '—' : value
+      lines[i].hidden = i >= values.length
+    }
+  }
+
+  /* ----- Item card rows (boss door + big blackboard), keyed by item.uid ----- */
+  function buildItemCard() {
+    var card = el('div', 'bb-item')
+    var head = el('div', 'bb-item-head')
+    var title = el('span', 'bb-item-title')
+    var actions = el('span', 'bb-item-actions')
+    var pill = el('span', 'bb-pill')
+    var jump = el('button', 'jump-btn')
+    jump.type = 'button'
+    wireJumpButton(jump)
+    actions.appendChild(pill)
+    actions.appendChild(jump)
+    head.appendChild(title)
+    head.appendChild(actions)
+    card.appendChild(head)
+    var doneLine = el('div', 'bb-item-line')
+    var waitLine = el('div', 'bb-item-line warn')
+    var askLine = el('div', 'bb-item-line ask')
+    var metaLine = el('div', 'bb-item-line')
+    card.appendChild(doneLine)
+    card.appendChild(waitLine)
+    card.appendChild(askLine)
+    card.appendChild(metaLine)
+    return { root: card, title: title, pill: pill, jump: jump, doneLine: doneLine, waitLine: waitLine, askLine: askLine, metaLine: metaLine, sig: '' }
+  }
+
+  function itemCardSignature(item, showRoom) {
+    return JSON.stringify([item.number, item.title, item.status, item.doneMeans, item.wait, item.question, item.ownerName, item.assigneeName, item.chatTitle, item.chatId, item.updatedAt, showRoom])
+  }
+
+  function updateItemCard(entry, item, showRoom, fallbackBotName) {
+    var sig = itemCardSignature(item, showRoom)
+    var changed = entry.sig !== '' && entry.sig !== sig
+    entry.sig = sig
+    entry.title.textContent = '#' + item.number + ' ' + item.title
+    entry.pill.textContent = itemStatusLabel(item.status)
+    entry.pill.className = 'bb-pill ' + itemPillClass(item.status)
+    if (item.doneMeans) {
+      entry.doneLine.hidden = false
+      entry.doneLine.textContent = '🎯 完成标准：' + item.doneMeans
+    } else entry.doneLine.hidden = true
+    if (item.wait) {
+      entry.waitLine.hidden = false
+      entry.waitLine.textContent = '⏳ 等待：' + item.wait
+    } else entry.waitLine.hidden = true
+    if (item.question) {
+      entry.askLine.hidden = false
+      entry.askLine.textContent = '❓ 待拍板：' + item.question
+    } else entry.askLine.hidden = true
+    var meta = '负责人：' + (item.ownerName || '—')
+    if (item.assigneeName && item.assigneeName !== item.ownerName) meta += ' · 执行：' + item.assigneeName
+    if (showRoom && item.chatTitle) meta += ' · 房间：' + item.chatTitle
+    meta += ' · 更新：' + fmtRelative(item.updatedAt)
+    entry.metaLine.textContent = meta
+    setupJumpButton(entry.jump, item.ownerName || fallbackBotName || '', typeof item.chatId === 'string' ? item.chatId : '', item.status === 'needs_you', item.status === 'needs_you' ? '去拍板 →' : '去会话')
+    if (changed) flashRow(entry.root)
+  }
+
+  function syncItemRows(map, container, items, showRoom, fallbackBotName) {
+    var seen = new Set()
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i]
+      var entry = map.get(item.uid)
+      if (!entry) {
+        entry = buildItemCard()
+        map.set(item.uid, entry)
+        container.appendChild(entry.root)
+      }
+      seen.add(item.uid)
+      updateItemCard(entry, item, showRoom, fallbackBotName)
+    }
+    map.forEach(function (entry, uid) {
+      if (!seen.has(uid)) {
+        if (entry.root.parentNode) entry.root.parentNode.removeChild(entry.root)
+        map.delete(uid)
+      }
+    })
+  }
+
+  /* ----- CRT TV task rows (关联活跃任务), keyed by item.uid ----- */
+  function buildTvTaskRow() {
+    var root = el('div', 'tv-task-row')
+    var text = el('span', 'tv-task-text')
+    var jump = el('button', 'jump-btn')
+    jump.type = 'button'
+    wireJumpButton(jump)
+    root.appendChild(text)
+    root.appendChild(jump)
+    return { root: root, text: text, jump: jump, sig: '' }
+  }
+
+  function updateTvTaskRow(entry, item) {
+    var sig = JSON.stringify([item.number, item.title, item.status, item.chatId, item.ownerName])
+    var changed = entry.sig !== '' && entry.sig !== sig
+    entry.sig = sig
+    entry.text.textContent = '#' + item.number + ' ' + clip(item.title, 60) + ' [' + itemStatusLabel(item.status) + ']'
+    entry.text.title = item.title
+    setupJumpButton(entry.jump, item.ownerName || '', typeof item.chatId === 'string' ? item.chatId : '', item.status === 'needs_you', item.status === 'needs_you' ? '去拍板' : '去会话')
+    if (changed) flashRow(entry.root)
+  }
+
+  function syncTvTaskRows(map, container, bot) {
+    var seen = new Set()
+    var numbers = Array.isArray(bot.activeItemNumbers) ? bot.activeItemNumbers : []
+    for (var i = 0; i < numbers.length; i++) {
+      var item = findItem(numbers[i])
+      if (!item) continue
+      var entry = map.get(item.uid)
+      if (!entry) {
+        entry = buildTvTaskRow()
+        map.set(item.uid, entry)
+        container.appendChild(entry.root)
+      }
+      seen.add(item.uid)
+      updateTvTaskRow(entry, item)
+    }
+    map.forEach(function (entry, uid) {
+      if (!seen.has(uid)) {
+        if (entry.root.parentNode) entry.root.parentNode.removeChild(entry.root)
+        map.delete(uid)
+      }
+    })
+    if (seen.size === 0 && !container.emptyHint) {
+      container.emptyHint = el('span', 'tv-line', '暂无关联活跃任务')
+      container.appendChild(container.emptyHint)
+    } else if (seen.size > 0 && container.emptyHint) {
+      if (container.emptyHint.parentNode) container.emptyHint.parentNode.removeChild(container.emptyHint)
+      container.emptyHint = null
+    }
+  }
+
+  /* ----- 所属房间 chips ----- */
+  function updateRoomChips(container, bot) {
+    clearNode(container)
+    var chats = Array.isArray(bot.groupChats) ? bot.groupChats : []
+    var made = 0
+    for (var i = 0; i < chats.length; i++) {
+      if (!chats[i].chatId) continue
+      (function (gc) {
+        var chip = el('button', 'tv-chip', gc.title)
+        chip.type = 'button'
+        chip.title = '打开 ' + bot.name + ' 在 ' + gc.title + ' 的对话'
+        chip.addEventListener('click', function (event) {
+          event.stopPropagation()
+          event.preventDefault()
+          jumpToChat(bot.name, gc.chatId, chip)
+        })
+        container.appendChild(chip)
+      })(chats[i])
+      made += 1
+    }
+    if (made > 0) return
+    var titles = Array.isArray(bot.groupTitles) ? bot.groupTitles : []
+    if (titles.length > 0) {
+      for (var t = 0; t < titles.length; t++) container.appendChild(el('span', 'tv-chip readonly', titles[t]))
+    } else {
+      container.appendChild(el('span', 'tv-chip readonly', '单兵工作室'))
+    }
+  }
+
+  /* ----- Live activity stream (office.activity polling) ----- */
+  function clearActivityTimer() {
+    if (actPoll.timer !== null) {
+      clearTimeout(actPoll.timer)
+      actPoll.timer = null
+    }
+  }
+
+  function stopActivityStream() {
+    clearActivityTimer()
+    actPoll.inFlight = false
+    actPoll.botId = ''
+    actPoll.manual = false
+    actPoll.sessionId = ''
+    actPoll.failed = false
+  }
+
+  function scheduleActivity(bot, delay) {
+    clearActivityTimer()
+    actPoll.timer = setTimeout(function () {
+      actPoll.timer = null
+      if (!state.modal || state.modal.type !== 'bot' || state.modal.botId !== bot.id) return
+      if (state.paused) return
+      requestActivity(bot, actPoll.manual ? actPoll.sessionId : '')
+    }, delay)
+  }
+
+  function activityFail(bot) {
+    actPoll.failed = true
+    if (modalCache.refs && modalCache.refs.act) {
+      modalCache.refs.act.note.hidden = false
+      modalCache.refs.act.note.textContent = '实时流暂时不可用'
+    }
+    scheduleActivity(bot, 10000)
+  }
+
+  function requestActivity(bot, sessionId) {
+    if (actPoll.inFlight) return
+    if (!api || !api.plugin || typeof api.plugin.request !== 'function') return
+    actPoll.inFlight = true
+    var payload = { botName: bot.name }
+    if (sessionId) payload.sessionId = sessionId
+    api.plugin.request('office.activity', payload).then(function (res) {
+      actPoll.inFlight = false
+      if (!state.modal || state.modal.type !== 'bot' || state.modal.botId !== bot.id) return
+      if (!res || typeof res !== 'object' || res.ok === false) {
+        activityFail(bot)
+        return
+      }
+      actPoll.failed = false
+      renderActivity(modalCache.refs, res)
+      scheduleActivity(bot, res.state === 'working' ? 2000 : 5000)
+    }).catch(function () {
+      actPoll.inFlight = false
+      if (!state.modal || state.modal.type !== 'bot' || state.modal.botId !== bot.id) return
+      activityFail(bot)
+    })
+  }
+
+  function beginActivityStream(bot) {
+    stopActivityStream()
+    actPoll.botId = bot.id
+    requestActivity(bot, '')
+  }
+
+  /* Steps arrive oldest-first from the worker; render reversed (newest on top). */
+  function renderActivity(refs, res) {
+    var act = refs.act
+    if (!act) return
+    var sessions = Array.isArray(res.sessions) ? res.sessions : []
+    clearNode(act.select)
+    for (var i = 0; i < sessions.length; i++) {
+      (function (session) {
+        var option = document.createElement('option')
+        option.value = session.sessionId
+        option.textContent = clip(session.title || session.sessionId, 40) + (session.state === 'working' ? '（干活中）' : '（已结束）')
+        act.select.appendChild(option)
+      })(sessions[i])
+    }
+    if (!actPoll.manual) {
+      act.select.value = res.sessionId
+      actPoll.sessionId = res.sessionId
+    }
+    var stateValue = res.state || 'unknown'
+    act.stateBadge.className = 'tv-act-state ' + (stateValue === 'working' ? 'working' : stateValue === 'done' ? 'done' : 'unknown')
+    act.stateBadge.textContent = stateValue === 'working' ? '● 正在执行' : stateValue === 'done' ? '回合结束' : String(stateValue)
+    act.note.hidden = !actPoll.failed
+
+    clearNode(act.list)
+    var steps = Array.isArray(res.steps) ? res.steps : []
+    if (steps.length === 0) {
+      act.list.appendChild(el('div', 'tv-act-empty', '暂无最近工具步骤或有效发言'))
+      return
+    }
+    for (var s = steps.length - 1; s >= 0; s--) {
+      (function (step) {
+        if (step.kind === 'tool') {
+          var row = el('div', 'tv-act-step tool')
+          row.appendChild(el('span', 'act-icon', '🔧'))
+          row.appendChild(el('span', 'act-label', toolLabel(step.toolName)))
+          if (step.toolName && toolLabel(step.toolName) !== step.toolName) {
+            row.appendChild(el('span', 'tv-act-tool', '(' + step.toolName + ')'))
+          }
+          var stateTxt = toolStateLabel(step.toolState)
+          if (stateTxt) row.appendChild(el('span', 'tv-act-state-txt', stateTxt))
+          act.list.appendChild(row)
+        } else {
+          var msgRow = el('div', 'tv-act-step message')
+          msgRow.appendChild(el('span', 'act-icon', '💬'))
+          msgRow.appendChild(el('span', 'act-label', clip(step.label, 240)))
+          act.list.appendChild(msgRow)
+        }
+      })(steps[s])
+    }
+  }
+
+  /* ----- Bot CRT TV ----- */
   function buildBotTv(bot) {
     var unit = el('div', 'tv-unit')
     var antennas = cloneTemplate('antennas-tpl')
@@ -1828,41 +2819,53 @@
     mountAvatar(av, bot.id, 'tv-av')
     head.appendChild(av)
     var headBody = el('div', 'tv-head-body')
-    headBody.appendChild(el('div', 'tv-name', bot.name))
-    headBody.appendChild(el('div', 'tv-meta', (bot.agent || '—') + ' · ' + (bot.specialty || '暂无职责说明')))
+    var nameEl = el('div', 'tv-name')
+    var metaEl = el('div', 'tv-meta')
+    headBody.appendChild(nameEl)
+    headBody.appendChild(metaEl)
     head.appendChild(headBody)
-    head.appendChild(el('span', 'tv-badge ' + badgeStatusClass(bot.status), botStatusLabel(bot.status)))
+    var homeBtn = el('button', 'tv-home-btn', '🏠 私聊 / Home')
+    homeBtn.type = 'button'
+    wireJumpButton(homeBtn)
+    head.appendChild(homeBtn)
+    var badge = el('span', 'tv-badge')
+    head.appendChild(badge)
     screen.appendChild(head)
 
-    appendField(screen, '当前状态', [botStatusLabel(bot.status) + ' · ' + (bot.bubble || '') + (bot.paused ? ' · 已暂停' : ''), '最近活动：' + fmtRelative(bot.lastActivityAt)])
+    var statusLines = appendField(screen, '当前状态')
+    var itemsField = el('div', 'tv-field')
+    itemsField.appendChild(el('span', 'tv-label', '关联活跃任务'))
+    var itemsList = el('div')
+    itemsList.className = 'tv-tasks'
+    itemsField.appendChild(itemsList)
+    screen.appendChild(itemsField)
+    var worktreeLines = appendField(screen, '最近工作区与分支')
+    var chatLines = appendField(screen, '最近对话摘要')
 
-    var itemLines = []
-    var numbers = Array.isArray(bot.activeItemNumbers) ? bot.activeItemNumbers : []
-    for (var i = 0; i < numbers.length; i++) {
-      var item = findItem(numbers[i])
-      if (item) itemLines.push('#' + item.number + ' ' + clip(item.title, 60) + ' [' + itemStatusLabel(item.status) + ']')
-    }
-    appendField(screen, '关联活跃任务', itemLines.length > 0 ? itemLines : ['暂无关联活跃任务'])
+    var roomsField = el('div', 'tv-field')
+    roomsField.appendChild(el('span', 'tv-label', '所属房间'))
+    var chips = el('div', 'tv-chips')
+    roomsField.appendChild(chips)
+    screen.appendChild(roomsField)
 
-    if (bot.worktree) {
-      var wt = bot.worktree
-      appendField(screen, '最近工作区与分支', [(wt.name || wt.repo || '工作区') + (wt.repo ? ' · ' + wt.repo : ''), '分支：' + (wt.branch || '（工作区无分支）') + ' · 状态：' + (wt.status || '—') + ' · ' + fmtRelative(wt.updatedAt)])
-    } else {
-      appendField(screen, '最近工作区与分支', ['暂无 24h 内活跃工作区'])
-    }
+    // Live activity stream block
+    var actBlock = el('div', 'tv-act')
+    var actHead = el('div', 'tv-act-head')
+    actHead.appendChild(el('span', 'tv-act-title', '⚡ 实时执行流'))
+    var actSelect = document.createElement('select')
+    actSelect.className = 'tv-act-select'
+    actHead.appendChild(actSelect)
+    var actState = el('span', 'tv-act-state unknown', '—')
+    actHead.appendChild(actState)
+    actBlock.appendChild(actHead)
+    var actNote = el('div', 'tv-act-note', '实时流暂时不可用')
+    actNote.hidden = true
+    actBlock.appendChild(actNote)
+    var actList = el('div', 'tv-act-list')
+    actBlock.appendChild(actList)
+    actList.appendChild(el('div', 'tv-act-empty', '加载中...'))
+    screen.appendChild(actBlock)
 
-    var chatLines = []
-    if (bot.lastChatTitle || bot.lastAsked || bot.lastSaid) {
-      chatLines.push((bot.lastChatTitle || '最近对话') + ' · ' + fmtRelative(bot.lastActivityAt))
-      if (bot.lastAsked) chatLines.push('问：' + clip(bot.lastAsked, 120))
-      if (bot.lastSaid) chatLines.push('答：' + clip(bot.lastSaid, 120))
-    } else {
-      chatLines.push('暂无对话摘要')
-    }
-    appendField(screen, '最近对话摘要', chatLines)
-
-    var groups = Array.isArray(bot.groupTitles) && bot.groupTitles.length > 0 ? bot.groupTitles.join('、') : '单兵工作室'
-    appendField(screen, '所属房间', groups)
     chassis.appendChild(screen)
 
     var side = el('div', 'tv-side')
@@ -1885,137 +2888,277 @@
     chassis.appendChild(side)
 
     unit.appendChild(chassis)
-    return unit
+
+    var refs = {
+      nameEl: nameEl,
+      metaEl: metaEl,
+      homeBtn: homeBtn,
+      badge: badge,
+      statusLines: statusLines,
+      itemsList: itemsList,
+      itemRows: new Map(),
+      worktreeLines: worktreeLines,
+      chatLines: chatLines,
+      chips: chips,
+      act: { select: actSelect, stateBadge: actState, note: actNote, list: actList },
+      botId: bot.id
+    }
+    actSelect.addEventListener('change', function () {
+      actPoll.manual = true
+      actPoll.sessionId = actSelect.value
+      clearActivityTimer()
+      requestActivity(bot, actSelect.value)
+    })
+    updateBotTv(refs, bot)
+    return { node: unit, refs: refs }
   }
 
-  function buildItemCard(item, showRoom) {
-    var card = el('div', 'bb-item')
-    var head = el('div', 'bb-item-head')
-    head.appendChild(el('span', 'bb-item-title', '#' + item.number + ' ' + item.title))
-    head.appendChild(el('span', 'bb-pill ' + itemPillClass(item.status), itemStatusLabel(item.status)))
-    card.appendChild(head)
-    if (item.doneMeans) card.appendChild(el('div', 'bb-item-line', '🎯 完成标准：' + item.doneMeans))
-    if (item.wait) card.appendChild(el('div', 'bb-item-line warn', '⏳ 等待：' + item.wait))
-    if (item.question) card.appendChild(el('div', 'bb-item-line ask', '❓ 待拍板：' + item.question))
-    var meta = '负责人：' + (item.ownerName || '—')
-    if (item.assigneeName && item.assigneeName !== item.ownerName) meta += ' · 执行：' + item.assigneeName
-    if (showRoom && item.chatTitle) meta += ' · 房间：' + item.chatTitle
-    meta += ' · 更新：' + fmtRelative(item.updatedAt)
-    card.appendChild(el('div', 'bb-item-line', meta))
-    return card
+  function updateBotTv(refs, bot) {
+    refs.nameEl.textContent = bot.name
+    refs.metaEl.textContent = (bot.agent || '—') + ' · ' + (bot.specialty || '暂无职责说明')
+    refs.badge.textContent = botStatusLabel(bot.status)
+    refs.badge.className = 'tv-badge ' + badgeStatusClass(bot.status)
+    var homeChatId = bot.homeChatId || bot.lastChatId || ''
+    setupJumpButton(refs.homeBtn, bot.name, homeChatId, false, '🏠 私聊 / Home')
+    setLines(refs.statusLines, [
+      botStatusLabel(bot.status) + ' · ' + (bot.bubble || '') + (bot.paused ? ' · 已暂停' : ''),
+      '最近活动：' + fmtRelative(bot.lastActivityAt)
+    ])
+    syncTvTaskRows(refs.itemRows, refs.itemsList, bot)
+    if (bot.worktree) {
+      var wt = bot.worktree
+      setLines(refs.worktreeLines, [
+        (wt.name || wt.repo || '工作区') + (wt.repo ? ' · ' + wt.repo : ''),
+        '分支：' + (wt.branch || '（工作区无分支）') + ' · 状态：' + (wt.status || '—') + ' · ' + fmtRelative(wt.updatedAt)
+      ])
+    } else {
+      setLines(refs.worktreeLines, ['暂无 24h 内活跃工作区'])
+    }
+    if (bot.lastChatTitle || bot.lastAsked || bot.lastSaid) {
+      var chatValues = [(bot.lastChatTitle || '最近对话') + ' · ' + fmtRelative(bot.lastActivityAt)]
+      if (bot.lastAsked) chatValues.push('问：' + clip(bot.lastAsked, 120))
+      if (bot.lastSaid) chatValues.push('答：' + clip(bot.lastSaid, 120))
+      setLines(refs.chatLines, chatValues)
+    } else {
+      setLines(refs.chatLines, ['暂无对话摘要'])
+    }
+    updateRoomChips(refs.chips, bot)
   }
 
+  /* ----- Big blackboard modal ----- */
   function buildBoardModal(room) {
     var board = el('div', 'big-board')
     var head = el('div', 'bb-head')
-    head.appendChild(el('h3', 'bb-title', '📋 ' + room.title + ' · 大黑板'))
+    var title = el('h3', 'bb-title')
+    head.appendChild(title)
+    var actions = el('div', 'bb-head-actions')
+    var enterBtn = el('button', 'bb-enter-group', '进入群组 →')
+    enterBtn.type = 'button'
+    wireJumpButton(enterBtn)
+    var close = el('button', 'close-chalk', '✕ 收起')
+    close.type = 'button'
+    close.addEventListener('click', closeModal)
+    actions.appendChild(enterBtn)
+    actions.appendChild(close)
+    head.appendChild(actions)
+    board.appendChild(head)
+
+    var banner = el('div', 'bb-mission-banner')
+    board.appendChild(banner)
+
+    var strip = el('div', 'bb-flow-strip')
+    var stepNow = el('span', 'bb-step now')
+    var stepDone = el('span', 'bb-step done')
+    var stepWait = el('span', 'bb-step wait')
+    strip.appendChild(stepNow)
+    strip.appendChild(stepDone)
+    strip.appendChild(stepWait)
+    board.appendChild(strip)
+
+    var itemsTitle = el('div', 'bb-sec-title')
+    board.appendChild(itemsTitle)
+    var emptyItems = el('div', 'bb-empty', '本房间暂无活跃任务，全员待命')
+    emptyItems.hidden = true
+    board.appendChild(emptyItems)
+    var itemList = el('div', 'bb-item-list')
+    board.appendChild(itemList)
+
+    var rosterTitle = el('div', 'bb-sec-title')
+    board.appendChild(rosterTitle)
+    var roster = el('div', 'bb-roster')
+    board.appendChild(roster)
+
+    var refs = {
+      title: title,
+      enterBtn: enterBtn,
+      banner: banner,
+      stepNow: stepNow,
+      stepDone: stepDone,
+      stepWait: stepWait,
+      itemsTitle: itemsTitle,
+      emptyItems: emptyItems,
+      itemList: itemList,
+      itemRows: new Map(),
+      rosterTitle: rosterTitle,
+      roster: roster,
+      rosterRows: new Map()
+    }
+    updateBoardModal(refs, room)
+    return { node: board, refs: refs }
+  }
+
+  function updateBoardModal(refs, room) {
+    refs.title.textContent = '📋 ' + room.title + ' · 大黑板'
+    var enterTarget = room.kind === 'group' ? findGroupChatForRoom(room) : null
+    if (enterTarget) {
+      refs.enterBtn.hidden = false
+      refs.enterBtn.title = '进入群组 ' + room.title
+      refs.enterBtn.dataset.botName = enterTarget.botName
+      refs.enterBtn.dataset.chatId = enterTarget.chatId
+    } else {
+      refs.enterBtn.hidden = true
+    }
+    refs.banner.textContent = room.blackboard.mission + ' ｜ ' + room.blackboard.wait
+    refs.stepNow.textContent = room.blackboard.mission
+    refs.stepDone.textContent = room.blackboard.progress
+    refs.stepWait.textContent = room.blackboard.wait
+    var items = roomItems(room)
+    refs.itemsTitle.textContent = '📌 活跃任务清单（' + items.length + '）'
+    refs.emptyItems.hidden = items.length > 0
+    syncItemRows(refs.itemRows, refs.itemList, items, false, '')
+
+    var members = roomMembers(room)
+    refs.rosterTitle.textContent = '👥 全员花名册（' + members.length + '）'
+    var seen = new Set()
+    for (var m = 0; m < members.length; m++) {
+      (function (bot) {
+        var row = refs.rosterRows.get(bot.id)
+        if (!row) {
+          var root = el('div', 'bb-row')
+          var av = el('span', 'bb-av')
+          root.appendChild(av)
+          var body = el('div', 'bb-row-body')
+          var name = el('strong')
+          var detail = el('div')
+          body.appendChild(name)
+          body.appendChild(detail)
+          root.appendChild(body)
+          row = { root: root, av: av, name: name, detail: detail, avatarBotId: '', botId: bot.id }
+          refs.rosterRows.set(bot.id, row)
+          refs.roster.appendChild(root)
+        }
+        seen.add(bot.id)
+        row.name.textContent = bot.name
+        row.detail.textContent = botStatusLabel(bot.status) + ' · ' + (bot.bubble || '') + ' · ' + (bot.agent || '')
+        if (row.avatarBotId !== bot.id) {
+          row.avatarBotId = bot.id
+          mountAvatar(row.av, bot.id, 'bb-av')
+        }
+      })(members[m])
+    }
+    refs.rosterRows.forEach(function (row, botId) {
+      if (!seen.has(botId)) {
+        if (row.root.parentNode) row.root.parentNode.removeChild(row.root)
+        refs.rosterRows.delete(botId)
+      }
+    })
+    if (members.length === 0 && !refs.rosterEmpty) {
+      refs.rosterEmpty = el('div', 'bb-empty', '暂无成员')
+      refs.roster.appendChild(refs.rosterEmpty)
+    } else if (members.length > 0 && refs.rosterEmpty) {
+      if (refs.rosterEmpty.parentNode) refs.rosterEmpty.parentNode.removeChild(refs.rosterEmpty)
+      refs.rosterEmpty = null
+    }
+  }
+
+  /* ----- Boss door modal ----- */
+  function buildBossModal() {
+    var board = el('div', 'big-board')
+    var head = el('div', 'bb-head')
+    var title = el('h3', 'bb-title')
+    head.appendChild(title)
     var close = el('button', 'close-chalk', '✕ 收起')
     close.type = 'button'
     close.addEventListener('click', closeModal)
     head.appendChild(close)
     board.appendChild(head)
 
-    board.appendChild(el('div', 'bb-mission-banner', room.blackboard.mission + ' ｜ ' + room.blackboard.wait))
+    var empty = el('div', 'bb-empty', '✅ 目前没有需要老板拍板的事项')
+    board.appendChild(empty)
+    var banner = el('div', 'bb-mission-banner')
+    board.appendChild(banner)
+    var list = el('div', 'bb-item-list')
+    board.appendChild(list)
 
-    var strip = el('div', 'bb-flow-strip')
-    strip.appendChild(el('span', 'bb-step now', room.blackboard.mission))
-    strip.appendChild(el('span', 'bb-step done', room.blackboard.progress))
-    strip.appendChild(el('span', 'bb-step wait', room.blackboard.wait))
-    board.appendChild(strip)
-
-    var items = roomItems(room)
-    var secTitle = el('div', 'bb-sec-title')
-    secTitle.textContent = '📌 活跃任务清单（' + items.length + '）'
-    board.appendChild(secTitle)
-    if (items.length === 0) {
-      board.appendChild(el('div', 'bb-empty', '本房间暂无活跃任务，全员待命'))
-    } else {
-      var list = el('div', 'bb-item-list')
-      for (var i = 0; i < items.length; i++) list.appendChild(buildItemCard(items[i], false))
-      board.appendChild(list)
-    }
-
-    var rosterTitle = el('div', 'bb-sec-title')
-    var members = roomMembers(room)
-    rosterTitle.textContent = '👥 全员花名册（' + members.length + '）'
-    board.appendChild(rosterTitle)
-    var roster = el('div', 'bb-roster')
-    for (var m = 0; m < members.length; m++) {
-      (function (bot) {
-        var row = el('div', 'bb-row')
-        var av = el('span', 'bb-av')
-        mountAvatar(av, bot.id, 'bb-av')
-        row.appendChild(av)
-        var body = el('div', 'bb-row-body')
-        body.appendChild(el('strong', '', bot.name))
-        body.appendChild(el('div', '', botStatusLabel(bot.status) + ' · ' + (bot.bubble || '') + ' · ' + (bot.agent || '')))
-        row.appendChild(body)
-        roster.appendChild(row)
-      })(members[m])
-    }
-    if (members.length === 0) roster.appendChild(el('div', 'bb-empty', '暂无成员'))
-    board.appendChild(roster)
-
-    return board
+    var refs = { title: title, empty: empty, banner: banner, list: list, itemRows: new Map() }
+    updateBossModal(refs)
+    return { node: board, refs: refs }
   }
 
-  function buildBossModal() {
-    var board = el('div', 'big-board')
+  function updateBossModal(refs) {
     var allItems = state.snapshot.items || []
     var needs = []
     for (var i = 0; i < allItems.length; i++) {
       if (allItems[i].status === 'needs_you') needs.push(allItems[i])
     }
-    var head = el('div', 'bb-head')
-    head.appendChild(el('h3', 'bb-title', '👑 老板门 · 待拍板汇总（' + needs.length + '）'))
-    var close = el('button', 'close-chalk', '✕ 收起')
-    close.type = 'button'
-    close.addEventListener('click', closeModal)
-    head.appendChild(close)
-    board.appendChild(head)
-
-    if (needs.length === 0) {
-      board.appendChild(el('div', 'bb-empty', '✅ 目前没有需要老板拍板的事项'))
-      return board
-    }
-    var banner = el('div', 'bb-mission-banner', '⏳ 以下 ' + needs.length + ' 项正等待老板拍板：')
-    board.appendChild(banner)
-    var list = el('div', 'bb-item-list')
-    for (var n = 0; n < needs.length; n++) list.appendChild(buildItemCard(needs[n], true))
-    board.appendChild(list)
-    return board
+    refs.title.textContent = '👑 老板门 · 待拍板汇总（' + needs.length + '）'
+    refs.empty.hidden = needs.length > 0
+    refs.banner.hidden = needs.length === 0
+    refs.banner.textContent = '⏳ 以下 ' + needs.length + ' 项正等待老板拍板：'
+    syncItemRows(refs.itemRows, refs.list, needs, true, '')
   }
 
   function renderModal() {
     if (!dom.modalLayer || !dom.modalContent) return
-    clearNode(dom.modalContent)
-    if (!state.modal || !state.snapshot) {
+    var key = modalKey()
+    if (!key || !state.snapshot) {
+      if (modalCache.node) teardownModal()
       dom.modalLayer.hidden = true
       return
     }
-    if (state.modal.type === 'bot') {
+    var type = state.modal.type
+    if (type === 'bot') {
       var bot = findBot(state.modal.botId)
       if (!bot) {
         state.modal = null
+        if (modalCache.node) teardownModal()
         dom.modalLayer.hidden = true
         return
       }
-      dom.modalContent.appendChild(buildBotTv(bot))
-    } else if (state.modal.type === 'board') {
-      var room = null
-      for (var i = 0; i < state.snapshot.rooms.length; i++) {
-        if (state.snapshot.rooms[i].key === state.modal.roomKey) room = state.snapshot.rooms[i]
+      if (modalCache.key === key && modalCache.node) {
+        updateBotTv(modalCache.refs, bot)
+      } else {
+        teardownModal()
+        var built = buildBotTv(bot)
+        mountModal(key, type, built.node, built.refs)
+        beginActivityStream(bot)
       }
+    } else if (type === 'board') {
+      var room = roomByKey(state.modal.roomKey)
       if (!room) {
         state.modal = null
+        if (modalCache.node) teardownModal()
         dom.modalLayer.hidden = true
         return
       }
-      dom.modalContent.appendChild(buildBoardModal(room))
-    } else if (state.modal.type === 'boss') {
-      dom.modalContent.appendChild(buildBossModal())
+      if (modalCache.key === key && modalCache.node) {
+        updateBoardModal(modalCache.refs, room)
+      } else {
+        teardownModal()
+        var builtBoard = buildBoardModal(room)
+        mountModal(key, type, builtBoard.node, builtBoard.refs)
+      }
+    } else if (type === 'boss') {
+      if (modalCache.key === key && modalCache.node) {
+        updateBossModal(modalCache.refs)
+      } else {
+        teardownModal()
+        var builtBoss = buildBossModal()
+        mountModal(key, type, builtBoss.node, builtBoss.refs)
+      }
     } else {
       state.modal = null
+      if (modalCache.node) teardownModal()
       dom.modalLayer.hidden = true
       return
     }
@@ -2065,12 +3208,18 @@
     dom.btnRefresh.addEventListener('click', doRefresh)
     dom.btnPause.addEventListener('click', function () {
       state.paused = !state.paused
-      if (!state.paused && state.pendingSnapshot) {
+      if (state.paused) {
+        stopActivityStream()
+      } else if (state.pendingSnapshot) {
         var pending = state.pendingSnapshot
         state.pendingSnapshot = null
         applySnapshot(pending, { force: true })
       } else {
         updateIndicator()
+      }
+      if (!state.paused && state.modal && state.modal.type === 'bot') {
+        var bot = findBot(state.modal.botId)
+        if (bot) beginActivityStream(bot)
       }
     })
     dom.btnView.addEventListener('click', function () {

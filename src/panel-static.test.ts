@@ -20,6 +20,8 @@ test('HTML panel keeps sandbox hygiene: no external URLs, no 100vh, no innerHTML
   assert.match(html, /office\.snapshot/)
   assert.match(html, /office\.refresh/)
   assert.match(html, /office\.avatar/)
+  assert.match(html, /office\.openChat/)
+  assert.match(html, /office\.activity/)
   assert.match(html, /ResizeObserver/)
   assert.match(html, /520/)
   assert.match(html, /wall-board-spot/)

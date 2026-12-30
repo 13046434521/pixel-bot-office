@@ -2,6 +2,7 @@
 import type { OrcaWorkerApi } from 'orca/worker'
 import type { AvatarResponse, OfficeSnapshot } from '../protocol'
 import { emptySnapshot } from '../protocol'
+import { handleActivity, handleOpenChat } from './activity'
 import { buildStatusBarUpdate } from './status'
 
 export const DEFAULT_REFRESH_INTERVAL_SEC = 10
@@ -10,7 +11,7 @@ export const MIN_REFRESH_INTERVAL_SEC = 5
 export const MAX_REFRESH_INTERVAL_SEC = 120
 export const MIN_HIDE_INACTIVE_DAYS = 1
 export const MAX_HIDE_INACTIVE_DAYS = 90
-export const EVENT_DEBOUNCE_MS = 1500
+export const EVENT_DEBOUNCE_MS = 400
 export const STORAGE_KEY = 'lastSnapshot'
 export const PLUGIN_FALLBACK_KEY = 'local.pixel-bot-office'
 
@@ -255,6 +256,13 @@ export function createOfficeController(orca: OrcaWorkerApi, deps: OfficeDeps): O
     })
   )
 
+  disposables.push(
+    orca.panels.handle('office.openChat', async (input) => handleOpenChat({ runOrca: deps.runOrca }, input))
+  )
+  disposables.push(
+    orca.panels.handle('office.activity', async (input) => handleActivity({ runOrca: deps.runOrca }, input))
+  )
+
   // Commands
   disposables.push(
     orca.commands.register('pixel-bot-office.open', async (): Promise<string> => {
@@ -280,7 +288,7 @@ export function createOfficeController(orca: OrcaWorkerApi, deps: OfficeDeps): O
     })
   )
 
-  // Events (1.5 s debounce)
+  // Events (400 ms debounce)
   const eventNames = [
     'agent.status.changed',
     'workspace.changed',

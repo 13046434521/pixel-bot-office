@@ -10,7 +10,7 @@
 - `src/protocol.ts`：面板 ↔ Worker 协议（`office.snapshot`、`office.refresh`、`office.avatar`）。
 - `src/worker/`：
   - `index.ts`：默认导出 `activate(orca)` 与命名导出 `deactivate()`。
-  - `core.ts`：单飞采集、定时刷新（`refreshIntervalSec`）、事件 1.5s 防抖、设置变更重排、状态栏更新、`lastSnapshot` 持久化、命令 `pixel-bot-office.open` / `pixel-bot-office.refresh`。
+  - `core.ts`：单飞采集、定时刷新（`refreshIntervalSec`）、事件 0.4s 防抖、设置变更重排、状态栏更新、`lastSnapshot` 持久化、命令 `pixel-bot-office.open` / `pixel-bot-office.refresh`，以及 `office.openChat`（一键跳转会话，argv 无 shell 拼接 + 参数校验）与 `office.activity`（实时执行流：`agent list` 筛会话 + `agent read` 拉最近工具/发言）两个 panel 请求 handler。
   - `cli.ts`：仅用 `node:child_process.execFile` + argv 数组调用 Orca CLI（无 shell 拼接），单命令 8s 超时，路径优先级 `ORCA_CLI` → `orca` → 打包回退路径。
   - `collector.ts`：并发度 ≤4 动态采集 `bot list`、逐 Bot `chats` / `item list`、`worktree ps --since 24h`；单个子命令失败降级写入 `snapshot.warnings`；动态发现 `bot-group-member-*` 且 ≥2 Bot 共享同一 `title` 的群组，按 `hideInactiveGroupsDays` 过滤长期不活跃群组，未归组 Bot 进入「单兵工作室」；自动合成 3 行绿黑板（总任务 / 进展 / 等待或当前状态）。
   - `avatar.ts`：只读扫描 `%USERPROFILE%\.orca\bots\*\bot.json` 与 `avatar.png`（忽略 `.enc` 等所有其他文件）；单张头像请求限制原始文件与输出 JSON 均 ≤ 512 KB。
@@ -38,7 +38,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-avatars.ps1
 ## 权限说明
 
 - `workspace:read`：订阅 `workspace.changed` / `workspace.created` / `workspace.removed` 并读取工作区活动（`worktree ps` 为 CLI 只读输出）。
-- `agent:read`：订阅 `agent.status.changed` 以 1.5s 防抖触发刷新。
+- `agent:read`：订阅 `agent.status.changed` 以 0.4s 防抖触发刷新；`office.activity` / `office.openChat` 经 CLI 只读/打开 Bot 会话。
 - `settings:own`：读取 `refreshIntervalSec`（默认 10，5–120）与 `hideInactiveGroupsDays`（默认 7，1–90）。
 - `storage:own`：保存 `lastSnapshot` 供面板秒开首屏。
 
@@ -57,7 +57,7 @@ orca plugin check . --json
 `orca plugin test` 覆盖：
 
 - `src/collector.test.ts`：动态群组发现（≥2 Bot 共享 title）、单兵归类、状态聚合、`needs_you`/`waiting`/`working` 优先级与 3 行黑板、长期不活跃群组过滤、局部子命令失败降级、XSS 文本原样透传、无硬编码、并发 ≤4、CLI argv 安全与快照体积（< 30KB 目标且 < 256KiB 红线）。
-- `src/worker.test.ts`：`mountWorker` 下 `office.snapshot` / `office.refresh` / `office.avatar`（未找到与超限）、事件 1.5s 防抖、单飞防重入、状态栏 ≤64 字符与 tone 分级、`office.snapshot` 序列化 < 256KiB 且无头像 base64、命令 `open` 插件 key 发现与回退、`deactivate()` 清理定时器与订阅、CLI 路径优先级与 8s 超时。
+- `src/worker.test.ts`：`mountWorker` 下 `office.snapshot` / `office.refresh` / `office.avatar`（未找到与超限）、`office.openChat`（argv 断言、非法参数拒调 CLI、错误可读返回）、`office.activity`（会话筛选与 working 优先、tool/message 映射、指定 sessionId、空列表不读、读失败降级）、事件 0.4s 防抖、单飞防重入、状态栏 ≤64 字符与 tone 分级、`office.snapshot` 序列化 < 256KiB 且无头像 base64、命令 `open` 插件 key 发现与回退、`deactivate()` 清理定时器与订阅、CLI 路径优先级与 8s 超时。
 - `src/panel-static.test.ts`：HTML 面板沙箱红线（无外链 / 无 `100vh` / 无 `innerHTML` / 无 `console`）、脚本可解析、打包头像均为 128×128 PNG。
 
 ## 装入与验收（需老板确认权限后执行）

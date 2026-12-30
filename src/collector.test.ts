@@ -27,7 +27,7 @@ interface ItemFixture {
   title?: string
   doneMeans?: string | null
   status?: string
-  chat?: { title?: string }
+  chat?: { title?: string; id?: string }
   wait?: { text?: string } | null
   question?: { gist?: string } | null
   owner?: { name?: string }
@@ -58,11 +58,14 @@ interface Fixture {
   chats?: Record<string, ChatFixture[]>
   items?: Record<string, ItemFixture[]>
   worktrees?: WorktreeFixture[]
+  /** agent read results keyed by session id; default is an empty entry list. */
+  agentReads?: Record<string, unknown>
   fail?: {
     botList?: string
     chats?: Record<string, string>
     items?: Record<string, string>
     worktrees?: string
+    agentReads?: Record<string, string>
   }
 }
 
@@ -102,6 +105,14 @@ function makeRun(fixture: Fixture, calls?: string[][]) {
     if (args[0] === 'worktree' && args[1] === 'ps') {
       if (fail.worktrees) throw new Error(fail.worktrees)
       return { ok: true, result: { worktrees: fixture.worktrees || [] } }
+    }
+    if (args[0] === 'agent' && args[1] === 'read') {
+      const sessionId = args[2]
+      const failure = fail.agentReads && fail.agentReads[sessionId]
+      if (failure) throw new Error(failure)
+      const canned = fixture.agentReads && fixture.agentReads[sessionId]
+      if (canned !== undefined) return canned
+      return { ok: true, result: { entries: [] } }
     }
     throw new Error(`unexpected command: ${args.join(' ')}`)
   }
@@ -484,4 +495,142 @@ test('keeps CLI argv shell-free, bounds concurrency at 4 and keeps snapshots com
   const bytes = Buffer.byteLength(JSON.stringify(snapshot), 'utf8')
   assert.ok(bytes < 256 * 1024, `snapshot must stay below 256 KiB, got ${bytes}`)
   assert.ok(bytes <= 30 * 1024, `representative snapshot should stay near 30 KiB target, got ${bytes}`)
+})
+
+test('extracts chatId, homeChatId, lastChatId and groupChats for one-click jumps', async () => {
+  const fixture: Fixture = {
+    bots: [
+      { id: 'a', name: 'Bot-A', agent: 'opencode2' },
+      { id: 'b', name: 'Bot-B', agent: 'kimi' }
+    ],
+    chats: {
+      'Bot-A': [
+        groupChat('a-x1', 'Jump-Room', NOW - 100, 'open'),
+        groupChat('a-x2', 'Jump-Room', NOW - 5000, 'settled'),
+        { id: 'a-home', title: 'Home', lastActivityAt: NOW - 300, home: true },
+        { id: 'a-home2', title: 'Home-Closed', lastActivityAt: NOW - 200, home: true, closed: true },
+        groupChat('a-other', 'Other-Room', NOW - 50, 'settled')
+      ],
+      'Bot-B': [
+        groupChat('b-x1', 'Jump-Room', NOW - 200, 'settled'),
+        groupChat('b-y1', 'Other-Room', NOW - 60, 'settled')
+      ]
+    },
+    items: {
+      'Bot-A': [
+        { uid: 'j1', number: 1, title: 'Jump task', status: 'in_progress', chat: { title: 'Jump-Room', id: 'bot-group-member-a-x1' }, owner: { name: 'Bot-A' } },
+        { uid: 'j2', number: 2, title: 'No chat id task', status: 'planned', chat: { title: 'Jump-Room' }, owner: { name: 'Bot-A' } }
+      ]
+    },
+    worktrees: []
+  }
+  const calls: string[][] = []
+  const snapshot = await collectOfficeSnapshot(makeDeps({ ...fixture }, calls), {
+    now: NOW,
+    refreshIntervalSec: 10,
+    hideInactiveGroupsDays: 7
+  })
+  const botA = botByName(snapshot, 'Bot-A')
+  assert.equal(botA.homeChatId, 'a-home', 'homeChatId skips closed home chats')
+  assert.equal(botA.lastChatId, 'bot-group-member-a-other', 'lastChatId follows the newest summaryChat')
+  assert.deepEqual(botA.groupChats, [
+    { title: 'Other-Room', chatId: 'bot-group-member-a-other' },
+    { title: 'Jump-Room', chatId: 'bot-group-member-a-x1' }
+  ], 'groupChats keeps activeGroups order and picks the latest open session per group')
+  assert.deepEqual(
+    botA.groupChats.map((entry) => entry.title),
+    botA.groupTitles,
+    'groupChats order matches groupTitles order'
+  )
+  const botB = botByName(snapshot, 'Bot-B')
+  assert.deepEqual(botB.groupChats, [
+    { title: 'Other-Room', chatId: 'bot-group-member-b-y1' },
+    { title: 'Jump-Room', chatId: 'bot-group-member-b-x1' }
+  ])
+
+  const jumpTask = snapshot.items.find((item) => item.uid === 'j1')
+  assert.equal(jumpTask?.chatId, 'bot-group-member-a-x1')
+  const noChatTask = snapshot.items.find((item) => item.uid === 'j2')
+  assert.equal(noChatTask?.chatId, '')
+
+  // No hardcoded names leak.
+  const serialized = JSON.stringify(snapshot)
+  assert.equal(serialized.includes('研发组'), false)
+  assert.equal(calls.length > 0, true)
+})
+
+test('fills activitySummary only for working bots and degrades silently on read failure', async () => {
+  const fixture: Fixture = {
+    bots: [
+      { id: 'w', name: 'Worker', agent: 'opencode2' },
+      { id: 't', name: 'Talker', agent: 'kimi' },
+      { id: 'i', name: 'Idler', agent: 'kimi' }
+    ],
+    chats: {
+      Worker: [groupChat('w1', 'Act-Room', NOW - 100, 'open')],
+      Talker: [groupChat('t1', 'Act-Room', NOW - 200, 'open')],
+      Idler: [groupChat('i1', 'Act-Room', NOW - 300, 'settled')]
+    },
+    items: {},
+    worktrees: [],
+    agentReads: {
+      'bot-group-member-w1': {
+        ok: true,
+        result: {
+          entries: [
+            { kind: 'message', role: 'assistant', text: '先读一下配置文件看看问题' },
+            { kind: 'tool', name: 'read_file', state: 'completed' },
+            { kind: 'tool', name: 'write_file', state: 'completed' }
+          ]
+        }
+      },
+      'bot-group-member-t1': {
+        ok: true,
+        result: {
+          entries: [
+            { kind: 'message', role: 'assistant', text: 'NO_REPLY' },
+            { kind: 'message', role: 'assistant', text: '正在整理最终结论，准备汇报给老板审阅确认' }
+          ]
+        }
+      }
+    }
+  }
+  const calls: string[][] = []
+  const snapshot = await collectOfficeSnapshot(makeDeps(fixture, calls), {
+    now: NOW,
+    refreshIntervalSec: 10,
+    hideInactiveGroupsDays: 7
+  })
+  assert.equal(botByName(snapshot, 'Worker').activitySummary, '🔧 写文件', 'newest tool entry wins')
+  assert.equal(
+    botByName(snapshot, 'Talker').activitySummary,
+    '正在整理最终结论，准备汇报给老板审阅确认',
+    'valid assistant message is used when no tool entry exists'
+  )
+  assert.equal(botByName(snapshot, 'Idler').activitySummary, '')
+
+  const readCalls = calls.filter((args) => args[0] === 'agent' && args[1] === 'read')
+  assert.equal(readCalls.length, 2, 'only working bots trigger agent read')
+  assert.ok(readCalls.every((args) => typeof args[2] === 'string' && args[2].startsWith('bot-group-member-')))
+  assert.ok(readCalls.every((args) => args[3] === '--limit' && args[4] === '10'))
+  assert.equal(snapshot.warnings.length, 0, 'activity read failures must not pollute warnings')
+
+  // Read failure degrades to '' without warnings.
+  const failing: Fixture = {
+    bots: [{ id: 'w', name: 'Worker', agent: 'opencode2' }],
+    chats: { Worker: [groupChat('w1', 'Solo-Room', NOW - 100, 'open')] },
+    items: {},
+    worktrees: [],
+    fail: { agentReads: { 'bot-group-member-w1': 'boom' } }
+  }
+  const failingSnapshot = await collect(failing)
+  assert.equal(botByName(failingSnapshot, 'Worker').activitySummary, '')
+  assert.equal(failingSnapshot.warnings.length, 0)
+
+  // Snapshot stays compact and free of base64 payloads even with summaries.
+  const bytes = Buffer.byteLength(JSON.stringify(snapshot), 'utf8')
+  assert.ok(bytes < 30 * 1024, `snapshot should stay near 30 KiB, got ${bytes}`)
+  const serialized = JSON.stringify(snapshot)
+  assert.equal(serialized.includes('data:image'), false)
+  assert.equal(serialized.includes('base64'), false)
 })

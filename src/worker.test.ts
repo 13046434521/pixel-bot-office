@@ -101,6 +101,10 @@ function makeBot(overrides: Partial<OfficeBot> = {}): OfficeBot {
     lastChatTitle: 'Home',
     activeItemNumbers: [],
     groupTitles: ['Test-Room'],
+    groupChats: [{ title: 'Test-Room', chatId: 'bot-group-member-x' }],
+    homeChatId: 'home-1',
+    lastChatId: 'bot-group-member-x',
+    activitySummary: '',
     worktree: null,
     hasLocalAvatar: false,
     ...overrides
@@ -118,6 +122,7 @@ function makeItem(overrides: Partial<OfficeItem> = {}): OfficeItem {
     wait: '',
     question: '',
     chatTitle: 'Test-Room',
+    chatId: 'bot-group-member-x',
     ownerName: 'Bot-One',
     assigneeName: 'Bot-One',
     updatedAt: NOW,
@@ -304,7 +309,7 @@ test('office.avatar serves a bounded local avatar and rejects missing / oversize
   }
 })
 
-test('events are debounced into a single refresh after 1.5s', async () => {
+test('events are debounced into a single refresh after 0.4s', async () => {
   const snapshot = makeSnapshot()
   const ctx = await mountTestWorker({ snapshot })
   try {
@@ -318,7 +323,7 @@ test('events are debounced into a single refresh after 1.5s', async () => {
       state: 'working',
       receivedAt: 1
     })
-    assert.equal(ctx.fake.list.filter((timer) => timer.ms === 1500 && !timer.cleared && !timer.fired).length, 1)
+    assert.equal(ctx.fake.list.filter((timer) => timer.ms === 400 && !timer.cleared && !timer.fired).length, 1)
     assert.equal(ctx.collectCalls.length, baseCollect)
 
     await ctx.worker.emit('workspace.changed', { context: null })
@@ -334,9 +339,9 @@ test('events are debounced into a single refresh after 1.5s', async () => {
       path: '/tmp/w1'
     })
     assert.equal(ctx.collectCalls.length, baseCollect)
-    const pendingDebounce = ctx.fake.list.filter((timer) => timer.ms === 1500 && !timer.cleared && !timer.fired)
+    const pendingDebounce = ctx.fake.list.filter((timer) => timer.ms === 400 && !timer.cleared && !timer.fired)
     assert.equal(pendingDebounce.length, 1)
-    assert.ok(ctx.fake.list.filter((timer) => timer.ms === 1500 && timer.cleared).length >= 3)
+    assert.ok(ctx.fake.list.filter((timer) => timer.ms === 400 && timer.cleared).length >= 3)
 
     assert.equal(ctx.fake.fire(pendingDebounce[0].id), true)
     await ctx.fake.flush()
@@ -521,7 +526,7 @@ test('deactivate clears the interval timer, pending debounce and subscriptions',
     })
     const before = ctx.fake.pending()
     assert.ok(before.some((timer) => timer.ms === 10000))
-    assert.ok(before.some((timer) => timer.ms === 1500))
+    assert.ok(before.some((timer) => timer.ms === 400))
     const pendingIds = before.map((timer) => timer.id)
     await ctx.deactivate()
     assert.equal(ctx.fake.pending().length, 0)
@@ -583,4 +588,198 @@ test('CLI runner resolves paths in priority order and enforces the 8s timeout op
   assert.equal(text, 'plain-output')
   assert.equal(tried[0], 'orca')
   assert.ok(tried[1].endsWith('orca.exe'))
+})
+
+test('office.openChat runs argv bot chats open and returns readable errors without throwing', async () => {
+  const ctx = await mountTestWorker({
+    runOrca: async (args) => {
+      if (args[0] === 'plugin' && args[1] === 'list') return { ok: true, result: { plugins: [] } }
+      if (args[0] === 'bot' && args[1] === 'chats' && args[2] === 'open') return { ok: true }
+      return 'ok'
+    }
+  })
+  try {
+    const okAnswer = await ctx.worker.request('office.openChat', {
+      botName: 'Bot-One',
+      chatId: 'bot-group-member-abc'
+    })
+    assert.deepEqual(okAnswer, { ok: true })
+    assert.ok(
+      ctx.runCalls.some(
+        (args) =>
+          args.join(' ') === 'bot chats open bot-group-member-abc --bot Bot-One --focus'
+      )
+    )
+
+    const callsBefore = ctx.runCalls.length
+    const badInputs: Array<Record<string, unknown>> = [
+      { botName: '', chatId: 'x' },
+      { botName: 'Bot-One', chatId: '' },
+      { botName: '-flag', chatId: 'x' },
+      { botName: 'Bot-One', chatId: '--focus' },
+      { botName: 'a'.repeat(101), chatId: 'x' },
+      { botName: 'Bot-One', chatId: 'b'.repeat(201) },
+      { botName: 42, chatId: 'x' }
+    ]
+    for (const bad of badInputs) {
+      const answer = await ctx.worker.request('office.openChat', bad as { botName: string; chatId: string })
+      assert.equal(answer.ok, false, JSON.stringify(bad))
+      assert.equal(typeof answer.error, 'string')
+      assert.ok((answer.error || '').length > 0)
+    }
+    assert.equal(ctx.runCalls.length, callsBefore, 'invalid input must never reach the CLI')
+    assert.deepEqual(ctx.worker.refusals, [])
+  } finally {
+    await ctx.deactivate()
+  }
+
+  const failing = await mountTestWorker({
+    runOrca: async (args) => {
+      if (args[0] === 'plugin' && args[1] === 'list') return { ok: true, result: { plugins: [] } }
+      throw new Error('chat not found')
+    }
+  })
+  try {
+    const answer = await failing.worker.request('office.openChat', {
+      botName: 'Bot-One',
+      chatId: 'bot-group-member-abc'
+    })
+    assert.equal(answer.ok, false)
+    assert.match(answer.error || '', /chat not found/)
+    assert.deepEqual(failing.worker.refusals, [])
+  } finally {
+    await failing.deactivate()
+  }
+})
+
+test('office.activity filters bot sessions, prefers working, maps tool/message entries', async () => {
+  const agents = [
+    {
+      orcaSessionId: 'idle-1',
+      workspace: 'Bot-One',
+      title: '闲聊',
+      state: 'done',
+      updatedAt: 100
+    },
+    {
+      orcaSessionId: 'work-1',
+      workspace: 'Bot-One',
+      title: '干活会话',
+      state: 'working',
+      updatedAt: 200
+    },
+    {
+      orcaSessionId: 'other-1',
+      workspace: 'Someone-Else',
+      title: 'Bot-One',
+      state: 'working',
+      updatedAt: 300
+    }
+  ]
+  const entries = [
+    { kind: 'message', role: 'user', text: 'ignored user text' },
+    { kind: 'message', role: 'assistant', text: '' },
+    { kind: 'message', role: 'assistant', text: 'no_reply' },
+    { kind: 'message', role: 'assistant', text: '  第一步\n  做完了  ' },
+    { kind: 'tool', name: 'read_file', state: 'completed' },
+    { kind: 'tool', name: 'shell', state: 'running' }
+  ]
+  const ctx = await mountTestWorker({
+    runOrca: async (args) => {
+      if (args[0] === 'plugin' && args[1] === 'list') return { ok: true, result: { plugins: [] } }
+      if (args[0] === 'agent' && args[1] === 'list') return { ok: true, result: { agents } }
+      if (args[0] === 'agent' && args[1] === 'read') {
+        return { ok: true, result: { orcaSessionId: args[2], state: 'working', entries } }
+      }
+      return 'ok'
+    }
+  })
+  try {
+    const answer = await ctx.worker.request('office.activity', { botName: 'Bot-One' })
+    assert.equal(answer.ok, true)
+    assert.equal(answer.sessions.length, 2, 'workspace match wins; title match of another bot is ignored when workspace matches exist')
+    assert.equal(answer.sessionId, 'work-1', 'working session is picked by default')
+    assert.equal(answer.state, 'working')
+    assert.deepEqual(answer.steps, [
+      { kind: 'message', label: '第一步 做完了' },
+      { kind: 'tool', toolName: 'read_file', toolState: 'completed' },
+      { kind: 'tool', toolName: 'shell', toolState: 'running' }
+    ])
+    assert.ok(ctx.runCalls.some((args) => args.join(' ') === 'agent list --json'))
+    assert.ok(
+      ctx.runCalls.some((args) => args.join(' ') === 'agent read work-1 --limit 30 --json')
+    )
+
+    const explicit = await ctx.worker.request('office.activity', {
+      botName: 'Bot-One',
+      sessionId: 'idle-1'
+    })
+    assert.equal(explicit.sessionId, 'idle-1')
+    assert.ok(ctx.runCalls.some((args) => args.join(' ') === 'agent read idle-1 --limit 30 --json'))
+
+    for (const bad of [
+      { botName: '' },
+      { botName: '-x' },
+      { botName: 'Bot-One', sessionId: '-x' },
+      { botName: 'Bot-One', sessionId: 'bad id with spaces' }
+    ]) {
+      const rejected = await ctx.worker.request('office.activity', bad)
+      assert.equal(rejected.ok, false, JSON.stringify(bad))
+    }
+    assert.deepEqual(ctx.worker.refusals, [])
+  } finally {
+    await ctx.deactivate()
+  }
+})
+
+test('office.activity falls back to title match, honors empty session lists and read failures', async () => {
+  const ctx = await mountTestWorker({
+    runOrca: async (args) => {
+      if (args[0] === 'plugin' && args[1] === 'list') return { ok: true, result: { plugins: [] } }
+      if (args[0] === 'agent' && args[1] === 'list') {
+        return {
+          ok: true,
+          result: {
+            agents: [
+              { orcaSessionId: 't-1', workspace: '别的空间', title: 'Solo-Bot', state: 'done', updatedAt: 5 },
+              { workspace: 'Solo-Bot', title: 'draft', state: 'working', updatedAt: 9 }
+            ]
+          }
+        }
+      }
+      if (args[0] === 'agent' && args[1] === 'read') {
+        if (args[2] === 't-1') throw new Error('read exploded')
+        return { ok: true, result: { entries: [] } }
+      }
+      return 'ok'
+    }
+  })
+  try {
+    const byTitle = await ctx.worker.request('office.activity', { botName: 'Solo-Bot' })
+    assert.equal(byTitle.ok, false, 'agent read failure surfaces as ok:false with readable error')
+    assert.match(byTitle.error || '', /read exploded/)
+    assert.equal(byTitle.sessions.length, 1, 'draft without orcaSessionId is dropped; title fallback kept')
+    assert.equal(byTitle.sessions[0].sessionId, 't-1')
+    assert.equal(byTitle.sessionId, 't-1')
+
+    const empty = await mountTestWorker({
+      runOrca: async (args) => {
+        if (args[0] === 'plugin' && args[1] === 'list') return { ok: true, result: { plugins: [] } }
+        if (args[0] === 'agent' && args[1] === 'list') return { ok: true, result: { agents: [] } }
+        throw new Error('agent read must not be called')
+      }
+    })
+    try {
+      const answer = await empty.worker.request('office.activity', { botName: 'Nobody' })
+      assert.deepEqual(answer, { ok: true, sessions: [], sessionId: '', state: 'done', steps: [] })
+      assert.ok(
+        !empty.runCalls.some((args) => args[0] === 'agent' && args[1] === 'read'),
+        'empty session list must not call agent read'
+      )
+    } finally {
+      await empty.deactivate()
+    }
+  } finally {
+    await ctx.deactivate()
+  }
 })
