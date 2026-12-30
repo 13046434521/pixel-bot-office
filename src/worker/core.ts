@@ -40,6 +40,8 @@ export interface OfficeDeps {
   readAvatar: (botId: string) => Promise<AvatarResponse>
   timers: OfficeTimers
   debounceMs?: number
+  openProtocolUrl?: (url: string) => Promise<void>
+  sleep?: (ms: number) => Promise<void>
 }
 
 export interface OfficeController {
@@ -257,7 +259,12 @@ export function createOfficeController(orca: OrcaWorkerApi, deps: OfficeDeps): O
   )
 
   disposables.push(
-    orca.panels.handle('office.openChat', async (input) => handleOpenChat({ runOrca: deps.runOrca }, input))
+    orca.panels.handle('office.openChat', async (input) =>
+      handleOpenChat(
+        { runOrca: deps.runOrca, openProtocolUrl: deps.openProtocolUrl, sleep: deps.sleep },
+        input
+      )
+    )
   )
   disposables.push(
     orca.panels.handle('office.activity', async (input) => handleActivity({ runOrca: deps.runOrca }, input))

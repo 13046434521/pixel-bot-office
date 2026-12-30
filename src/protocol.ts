@@ -179,7 +179,7 @@ declare module 'orca' {
     /** Fetch one local avatar for a bot that has no packed thumbnail (bounded to <= 512 KB). */
     'office.avatar': { input: { botId: string }; output: AvatarResponse }
     /** Jump the Orca main window to a bot chat: `orca bot chats open <chatId> --bot <botName> --focus`. */
-    'office.openChat': { input: { botName: string; chatId: string }; output: OpenChatResponse }
+    'office.openChat': { input: { botName: string; chatId: string; botId?: string }; output: OpenChatResponse }
     /** Read the live execution stream of a bot session (agent list + agent read, newest-first at the panel). */
     'office.activity': {
       input: { botName: string; sessionId?: string }

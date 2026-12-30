@@ -166,6 +166,7 @@ interface WorkerContext {
   fake: ReturnType<typeof createFakeTimers>
   collectCalls: Array<{ refreshIntervalSec: number; hideInactiveGroupsDays: number; now: number }>
   runCalls: string[][]
+  protocolUrls: string[]
   collect: (options: { refreshIntervalSec: number; hideInactiveGroupsDays: number; now: number }) => Promise<OfficeSnapshot>
   deactivate: () => Promise<void>
 }
@@ -176,10 +177,13 @@ async function mountTestWorker(options: {
   runOrca?: (args: string[]) => Promise<unknown>
   readAvatar?: (botId: string) => Promise<{ found: boolean; botId: string; reason?: 'not_found' | 'too_large' | 'error'; dataUrl?: string; mimeType?: 'image/png'; bytes?: number }>
   debounceMs?: number
+  openProtocolUrl?: (url: string) => Promise<void>
+  sleep?: (ms: number) => Promise<void>
 } = {}): Promise<WorkerContext> {
   const fake = createFakeTimers()
   const collectCalls: WorkerContext['collectCalls'] = []
   const runCalls: string[][] = []
+  const protocolUrls: string[] = []
   const snapshot = options.snapshot ?? makeSnapshot()
   const collectImpl =
     options.collect ?? (async () => snapshot)
@@ -199,7 +203,12 @@ async function mountTestWorker(options: {
     },
     readAvatar: options.readAvatar ?? (async (botId) => ({ found: false, botId, reason: 'not_found' as const })),
     timers: fake.timers,
-    debounceMs: options.debounceMs
+    debounceMs: options.debounceMs,
+    openProtocolUrl: async (url) => {
+      protocolUrls.push(url)
+      if (options.openProtocolUrl) await options.openProtocolUrl(url)
+    },
+    sleep: options.sleep ?? (async () => {})
   }
   main.setWorkerTestDeps(deps)
   const worker = await mountWorker(main, { host })
@@ -209,6 +218,7 @@ async function mountTestWorker(options: {
     fake,
     collectCalls,
     runCalls,
+    protocolUrls,
     collect: collectImpl,
     deactivate: () => worker.deactivate()
   }
@@ -594,6 +604,13 @@ test('office.openChat runs argv bot chats open and returns readable errors witho
   const ctx = await mountTestWorker({
     runOrca: async (args) => {
       if (args[0] === 'plugin' && args[1] === 'list') return { ok: true, result: { plugins: [] } }
+      if (args[0] === 'bot' && args[1] === 'list') return { result: { bots: [{ id: 'bot-id-1', name: 'Bot-One' }] } }
+      if (args[0] === 'agent' && args[1] === 'list') {
+        return { result: { agents: [{ workspace: 'Bot-One', worktreeId: 'folder:ws-1' }] } }
+      }
+      if (args[0] === 'window' && args[1] === 'list') {
+        return { result: { windows: [{ windowKey: 'main', view: { activeWorkspace: { workspaceKey: 'folder:ws-1' } } }] } }
+      }
       if (args[0] === 'bot' && args[1] === 'chats' && args[2] === 'open') return { ok: true }
       return 'ok'
     }
@@ -604,6 +621,7 @@ test('office.openChat runs argv bot chats open and returns readable errors witho
       chatId: 'bot-group-member-abc'
     })
     assert.deepEqual(okAnswer, { ok: true })
+    assert.deepEqual(ctx.protocolUrls, [], 'already active workspace skips deep link')
     assert.ok(
       ctx.runCalls.some(
         (args) =>
@@ -619,7 +637,8 @@ test('office.openChat runs argv bot chats open and returns readable errors witho
       { botName: 'Bot-One', chatId: '--focus' },
       { botName: 'a'.repeat(101), chatId: 'x' },
       { botName: 'Bot-One', chatId: 'b'.repeat(201) },
-      { botName: 42, chatId: 'x' }
+      { botName: 42, chatId: 'x' },
+      { botName: 'Bot-One', chatId: 'x', botId: '-evil' }
     ]
     for (const bad of badInputs) {
       const answer = await ctx.worker.request('office.openChat', bad as { botName: string; chatId: string })
@@ -628,6 +647,7 @@ test('office.openChat runs argv bot chats open and returns readable errors witho
       assert.ok((answer.error || '').length > 0)
     }
     assert.equal(ctx.runCalls.length, callsBefore, 'invalid input must never reach the CLI')
+    assert.deepEqual(ctx.protocolUrls, [])
     assert.deepEqual(ctx.worker.refusals, [])
   } finally {
     await ctx.deactivate()
@@ -649,6 +669,75 @@ test('office.openChat runs argv bot chats open and returns readable errors witho
     assert.deepEqual(failing.worker.refusals, [])
   } finally {
     await failing.deactivate()
+  }
+})
+
+test('office.openChat activates bot workspace via deep link before opening chat tab', async () => {
+  const events: string[] = []
+  const switched = { value: false }
+  const ctx = await mountTestWorker({
+    openProtocolUrl: async (url) => {
+      events.push('url:' + url)
+      switched.value = true
+    },
+    runOrca: async (args) => {
+      if (args[0] === 'agent' && args[1] === 'list') {
+        return { result: { agents: [{ workspace: 'Bot-One', worktreeId: 'folder:target-ws' }] } }
+      }
+      if (args[0] === 'window' && args[1] === 'list') {
+        return {
+          result: {
+            windows: [
+              { windowKey: 'main', view: { activeWorkspace: { workspaceKey: switched.value ? 'folder:target-ws' : 'folder:other-ws' } } }
+            ]
+          }
+        }
+      }
+      if (args[0] === 'bot' && args[1] === 'chats' && args[2] === 'open') {
+        events.push('open:' + args[3])
+        return 'Opened and focused'
+      }
+      return 'ok'
+    }
+  })
+  try {
+    const answer = await ctx.worker.request('office.openChat', {
+      botName: 'Bot-One',
+      botId: '11111111-2222-3333-4444-555555555555',
+      chatId: 'chat-xyz'
+    })
+    assert.deepEqual(answer, { ok: true })
+    assert.deepEqual(ctx.protocolUrls, ['orca://bot/11111111-2222-3333-4444-555555555555'])
+    assert.deepEqual(events, ['url:orca://bot/11111111-2222-3333-4444-555555555555', 'open:chat-xyz'])
+  } finally {
+    await ctx.deactivate()
+  }
+})
+
+test('office.openChat reports failure honestly and never opens tab when workspace cannot switch', async () => {
+  const ctx = await mountTestWorker({
+    runOrca: async (args) => {
+      if (args[0] === 'agent' && args[1] === 'list') {
+        return { result: { agents: [{ workspace: 'Bot-One', worktreeId: 'folder:target-ws' }] } }
+      }
+      if (args[0] === 'window' && args[1] === 'list') {
+        return { result: { windows: [{ windowKey: 'main', view: { activeWorkspace: { workspaceKey: 'folder:stuck' } } }] } }
+      }
+      return 'ok'
+    }
+  })
+  try {
+    const answer = await ctx.worker.request('office.openChat', {
+      botName: 'Bot-One',
+      botId: '11111111-2222-3333-4444-555555555555',
+      chatId: 'chat-xyz'
+    })
+    assert.equal(answer.ok, false)
+    assert.match(answer.error || '', /工作区/)
+    assert.equal(ctx.protocolUrls.length, 1)
+    assert.ok(!ctx.runCalls.some((args) => args[0] === 'bot' && args[1] === 'chats' && args[2] === 'open'))
+  } finally {
+    await ctx.deactivate()
   }
 })
 

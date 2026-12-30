@@ -1,5 +1,6 @@
-// Panel-request handlers backed by the official read-only Orca CLI (`bot chats open`,
-// `agent list`, `agent read`). No private DB / jsonl / protobuf parsing, no thinking-text reads.
+// Panel-request handlers backed by the official Orca CLI and `orca://bot/` deep link.
+// No private DB / jsonl / protobuf parsing, no thinking-text reads.
+import { execFile } from 'node:child_process'
 import type {
   ActivityResponse,
   ActivitySession,
@@ -18,6 +19,30 @@ export const MAX_SUMMARY_LEN = 60
 
 export interface ActivityDeps {
   runOrca: (args: string[]) => Promise<unknown>
+  openProtocolUrl?: (url: string) => Promise<void>
+  sleep?: (ms: number) => Promise<void>
+}
+
+const BOT_ID_RE = /^[A-Za-z0-9_][A-Za-z0-9_-]{0,127}$/
+const MAX_WORKSPACE_POLLS = 30
+const WORKSPACE_POLL_INTERVAL_MS = 150
+
+function defaultOpenProtocolUrl(url: string): Promise<void> {
+  return new Promise((resolve) => {
+    try {
+      const launcher =
+        process.platform === 'win32' ? 'explorer.exe' : process.platform === 'darwin' ? 'open' : 'xdg-open'
+      execFile(launcher, [url], { timeout: 5000, windowsHide: true }, () => resolve())
+    } catch {
+      resolve()
+    }
+  })
+}
+
+function defaultSleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    globalThis.setTimeout(() => resolve(), ms)
+  })
 }
 
 function errorText(error: unknown): string {
@@ -93,13 +118,84 @@ export function validateCliValue(value: unknown, field: string, max: number): Va
   return { ok: true, value: trimmed }
 }
 
+function objectArray(value: unknown): Record<string, unknown>[] {
+  return Array.isArray(value)
+    ? (value.filter((item) => item && typeof item === 'object') as Record<string, unknown>[])
+    : []
+}
+
+function activeWorkspaceKey(raw: unknown): string {
+  const windows = objectArray(resultOf(raw).windows)
+  const win =
+    windows.find((item) => item.windowKey === 'main') ||
+    windows.find((item) => item.focused === true) ||
+    windows[0]
+  if (!win || !win.view || typeof win.view !== 'object') return ''
+  const active = (win.view as Record<string, unknown>).activeWorkspace
+  if (!active || typeof active !== 'object') return ''
+  const key = (active as Record<string, unknown>).workspaceKey
+  return typeof key === 'string' ? key : ''
+}
+
 export async function handleOpenChat(deps: ActivityDeps, input: unknown): Promise<OpenChatResponse> {
   const record = input && typeof input === 'object' ? (input as Record<string, unknown>) : {}
   const botName = validateCliValue(record.botName, 'botName', MAX_BOT_NAME_LEN)
   if (!botName.ok) return { ok: false, error: botName.error }
   const chatId = validateCliValue(record.chatId, 'chatId', MAX_CHAT_ID_LEN)
   if (!chatId.ok) return { ok: false, error: chatId.error }
+  let botId = ''
+  if (record.botId !== undefined && record.botId !== '') {
+    if (typeof record.botId !== 'string' || !BOT_ID_RE.test(record.botId)) {
+      return { ok: false, error: 'botId 格式不合法' }
+    }
+    botId = record.botId
+  }
   try {
+    if (!botId) {
+      const listed = await deps.runOrca(['bot', 'list', '--json'])
+      const found = objectArray(resultOf(listed).bots).find((item) => item.name === botName.value)
+      if (found && typeof found.id === 'string' && BOT_ID_RE.test(found.id)) botId = found.id
+    }
+
+    let targetWorkspaceKey = ''
+    try {
+      const agents = objectArray(resultOf(await deps.runOrca(['agent', 'list', '--json'])).agents)
+      const mine = agents.find(
+        (item) =>
+          item.workspace === botName.value &&
+          typeof item.worktreeId === 'string' &&
+          String(item.worktreeId).startsWith('folder:')
+      )
+      if (mine) targetWorkspaceKey = String(mine.worktreeId)
+    } catch {
+      // worktreeId hint is optional; deep link still resolves the workspace
+    }
+
+    if (botId) {
+      let currentKey = ''
+      try {
+        currentKey = activeWorkspaceKey(await deps.runOrca(['window', 'list', '--json']))
+      } catch {
+        currentKey = ''
+      }
+      if (!targetWorkspaceKey || currentKey !== targetWorkspaceKey) {
+        const initialKey = currentKey
+        const openUrl = deps.openProtocolUrl ?? defaultOpenProtocolUrl
+        const sleep = deps.sleep ?? defaultSleep
+        await openUrl(`orca://bot/${botId}`)
+        for (let attempt = 0; attempt < MAX_WORKSPACE_POLLS; attempt++) {
+          await sleep(WORKSPACE_POLL_INTERVAL_MS)
+          currentKey = activeWorkspaceKey(await deps.runOrca(['window', 'list', '--json']))
+          if (targetWorkspaceKey ? currentKey === targetWorkspaceKey : currentKey.startsWith('folder:') && currentKey !== initialKey) {
+            break
+          }
+        }
+        if (targetWorkspaceKey && currentKey !== targetWorkspaceKey) {
+          return { ok: false, error: 'Orca 主窗口未切到目标 Bot 工作区，请确认主窗口未最小化后重试' }
+        }
+      }
+    }
+
     await deps.runOrca(['bot', 'chats', 'open', chatId.value, '--bot', botName.value, '--focus'])
     return { ok: true }
   } catch (error) {

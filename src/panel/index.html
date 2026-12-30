@@ -1695,7 +1695,15 @@
     }
     var original = btn ? btn.textContent : ''
     if (btn) btn.disabled = true
-    api.plugin.request('office.openChat', { botName: botName, chatId: chatId }).then(function (res) {
+    var botId = ''
+    if (state.snapshot && Array.isArray(state.snapshot.bots)) {
+      for (var i = 0; i < state.snapshot.bots.length; i++) {
+        if (state.snapshot.bots[i].name === botName) { botId = state.snapshot.bots[i].id || ''; break }
+      }
+    }
+    var payload = { botName: botName, chatId: chatId }
+    if (botId) payload.botId = botId
+    api.plugin.request('office.openChat', payload).then(function (res) {
       if (btn) btn.disabled = false
       if (res && res.ok === true) {
         if (btn) {

@@ -10,7 +10,7 @@
 - `src/protocol.ts`：面板 ↔ Worker 协议（`office.snapshot`、`office.refresh`、`office.avatar`）。
 - `src/worker/`：
   - `index.ts`：默认导出 `activate(orca)` 与命名导出 `deactivate()`。
-  - `core.ts`：单飞采集、定时刷新（`refreshIntervalSec`）、事件 0.4s 防抖、设置变更重排、状态栏更新、`lastSnapshot` 持久化、命令 `pixel-bot-office.open` / `pixel-bot-office.refresh`，以及 `office.openChat`（一键跳转会话，argv 无 shell 拼接 + 参数校验）与 `office.activity`（实时执行流：`agent list` 筛会话 + `agent read` 拉最近工具/发言）两个 panel 请求 handler。
+  - `core.ts`：单飞采集、定时刷新（`refreshIntervalSec`）、事件 0.4s 防抖、设置变更重排、状态栏更新、`lastSnapshot` 持久化、命令 `pixel-bot-office.open` / `pixel-bot-office.refresh`，以及 `office.openChat`（一键跳转会话：先用 `orca://bot/<botId>` 深链激活目标 Bot 的 folder 工作区并用 `window list` 确认 `activeWorkspace` 已切换，再执行 `bot chats open <chatId> --bot <Bot> --focus` 精确切会话/群房间；全程 argv 无 shell 拼接 + 参数校验，未切成功返回 `ok:false`）与 `office.activity`（实时执行流：`agent list` 筛会话 + `agent read` 拉最近工具/发言）两个 panel 请求 handler。
   - `cli.ts`：仅用 `node:child_process.execFile` + argv 数组调用 Orca CLI（无 shell 拼接），单命令 8s 超时，路径优先级 `ORCA_CLI` → `orca` → 打包回退路径。
   - `collector.ts`：并发度 ≤4 动态采集 `bot list`、逐 Bot `chats` / `item list`、`worktree ps --since 24h`；单个子命令失败降级写入 `snapshot.warnings`；动态发现 `bot-group-member-*` 且 ≥2 Bot 共享同一 `title` 的群组，按 `hideInactiveGroupsDays` 过滤长期不活跃群组，未归组 Bot 进入「单兵工作室」；自动合成 3 行绿黑板（总任务 / 进展 / 等待或当前状态）。
   - `avatar.ts`：只读扫描 `%USERPROFILE%\.orca\bots\*\bot.json` 与 `avatar.png`（忽略 `.enc` 等所有其他文件）；单张头像请求限制原始文件与输出 JSON 均 ≤ 512 KB。
