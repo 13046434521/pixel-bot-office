@@ -6,6 +6,7 @@
     "node": "system",
     "files": [
       "src/collector.test.ts",
+      "src/i18n.test.ts",
       "src/panel-static.test.ts",
       "src/worker.test.ts"
     ]

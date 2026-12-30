@@ -15,7 +15,8 @@
   - `collector.ts`：并发度 ≤4 动态采集 `bot list`、逐 Bot `chats` / `item list`、`worktree ps --since 24h`；单个子命令失败降级写入 `snapshot.warnings`；动态发现 `bot-group-member-*` 且 ≥2 Bot 共享同一 `title` 的群组，按 `hideInactiveGroupsDays` 过滤长期不活跃群组，未归组 Bot 进入「单兵工作室」；自动合成 3 行绿黑板（总任务 / 进展 / 等待或当前状态）。
   - `avatar.ts`：只读扫描 `%USERPROFILE%\.orca\bots\*\bot.json` 与 `avatar.png`（忽略 `.enc` 等所有其他文件）；单张头像请求限制原始文件与输出 JSON 均 ≤ 512 KB。
   - `status.ts`：状态栏文案 ≤64 字符、tooltip ≤256 字符及 tone 分级（`needs_you`→`warning`、`working`→`accent`、全清→`success`、局部报错→`neutral` 并标注异常）。
-- `src/panel/index.html`：自包含 HTML/CSS/JS 像素办公室面板（无外网请求、无 `100vh`、所有动态文本走 `textContent` 防 XSS）。
+  - `i18n.ts`：Worker 侧中英字典与语言解析（`language` 设置 `auto`/`zh-CN`/`en`；`auto` 读取 `Intl.DateTimeFormat().resolvedOptions().locale`，zh*→`zh-CN`、其余→`en`，取不到时回退 `zh-CN`）。快照气泡、绿黑板、状态标签、warnings、状态栏、命令结果、activity 工具标签/状态与 CLI/参数错误文案都经由该字典生成。
+- `src/panel/index.html`：自包含 HTML/CSS/JS 像素办公室面板（无外网请求、无 `100vh`、所有动态文本走 `textContent` 防 XSS）；内置 `I18N` 轻量字典（`zh-CN` / `en`）与 `t(key, vars)`，所有静态/动态文案均走 key。
 - `src/panel/assets/avatars/<botId>.png`：打包的 128×128 本地头像缩略图（无 IPC 开销）。
 
 ## 像素办公室面板
@@ -23,8 +24,12 @@
 - 动态一室一房：每个群组一个房间门标签页，另有「单兵工作室」；1–6+ 人自动换排，场景随行数纵向扩展不裁切。
 - 视觉：暖色木地板、日光窗与飘云、挂钟、书架、加宽 3 行绿黑板、VIP「👑 老板门」（有待拍板时显示数量角标）、纯头像（无肩膀块）+ 每桌居中像素电脑 + 三段零重叠工位（气泡/头像/桌牌）、`working` 轻跳动效。
 - 交互：点人物弹复古 CRT 小电视（职责/状态/关联任务/最近工作区与分支/最近对话摘要）；点绿黑板弹大黑板（总任务与卡点横幅 + 活跃任务列表 + 全员花名册）；点老板门弹全部 `needs_you` 待拍板汇总；Esc 或遮罩关闭。
-- 控制条：自动刷新脉冲指示灯（更新时间/距今秒数/异常提示）、立即刷新、暂停/继续、像素全景 / 紧凑列表切换。
+- 控制条：自动刷新脉冲指示灯（更新时间/距今秒数/异常提示）、立即刷新、暂停/继续、像素全景 / 紧凑列表切换、语言切换按钮（🌐 EN / ZH，写回 `language` 设置并即时重渲染）。
+- 底栏：精简为 `实时同步 · 更新于 HH:MM`（英文 `Live · Updated HH:MM`）；采集间隔与隐藏不活跃群组天数留在插件设置说明中。
+- 门牌栏提示：`点人弹小电视 📺 · 点绿黑板看规划 📋` 仅首次访问显示，打开任意弹窗或点 × 关闭后通过 `localStorage`（`pixel-bot-office.doorHintSeen`）永久隐藏；`localStorage` 不可用时优雅降级为继续显示。
+- 多语言（zh-CN / en）：面板在 `language: auto` 时用 `orca.locale`（取不到回退 `navigator.language`），zh*→`zh-CN`、其余→`en`；显式 `zh-CN`/`en` 强制对应语言。监听 `orca.settings.onDidChange('language')` 后立即重渲染，无需重启；相对时间（`5 秒前` / `5s ago`）与所有弹窗/门牌/状态标签同步刷新。Worker 快照带 `language` 字段，`office.activity` 在面板传 `language` 时返回预翻译 `toolLabel`/`toolStateLabel`，旧快照/旧响应缺字段时面板按自身字典回退。
 - 主题与自适应：使用 `--orca-*` 主题变量并监听 `orca.on('theme', ...)`；根容器窄于 520px 自动切到紧凑列表，用户仍可手动切换；无横向溢出。
+- 实屏截图样例（`docs/screenshots/`）：`office-zh-light.png`、`office-en-light.png`、`office-en-compact.png`（英文紧凑列表，长文案截断/换行正常）。
 - 头像加载顺序：`assets/avatars/<botId>.png` → `office.avatar` 单张请求（内存缓存）→ 内置像素机器人 SVG 降级。
 
 ## 头像资源来源与重建
@@ -39,7 +44,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-avatars.ps1
 
 - `workspace:read`：订阅 `workspace.changed` / `workspace.created` / `workspace.removed` 并读取工作区活动（`worktree ps` 为 CLI 只读输出）。
 - `agent:read`：订阅 `agent.status.changed` 以 0.4s 防抖触发刷新；`office.activity` / `office.openChat` 经 CLI 只读/打开 Bot 会话。
-- `settings:own`：读取 `refreshIntervalSec`（默认 10，5–120）与 `hideInactiveGroupsDays`（默认 7，1–90）。
+- `settings:own`：读取 `refreshIntervalSec`（默认 10，5–120）、`hideInactiveGroupsDays`（默认 7，1–90）与 `language`（`auto` 默认 / `zh-CN` / `en`）。
 - `storage:own`：保存 `lastSnapshot` 供面板秒开首屏。
 
 不申请任何写权限、终端权限、自动化权限或密钥权限；严禁由插件自行执行 `--approve` 装入/启用。
@@ -59,6 +64,7 @@ orca plugin check . --json
 - `src/collector.test.ts`：动态群组发现（≥2 Bot 共享 title）、单兵归类、状态聚合、`needs_you`/`waiting`/`working` 优先级与 3 行黑板、长期不活跃群组过滤、局部子命令失败降级、XSS 文本原样透传、无硬编码、并发 ≤4、CLI argv 安全与快照体积（< 30KB 目标且 < 256KiB 红线）。
 - `src/worker.test.ts`：`mountWorker` 下 `office.snapshot` / `office.refresh` / `office.avatar`（未找到与超限）、`office.openChat`（argv 断言、非法参数拒调 CLI、错误可读返回）、`office.activity`（会话筛选与 working 优先、tool/message 映射、指定 sessionId、空列表不读、读失败降级）、事件 0.4s 防抖、单飞防重入、状态栏 ≤64 字符与 tone 分级、`office.snapshot` 序列化 < 256KiB 且无头像 base64、命令 `open` 插件 key 发现与回退、`deactivate()` 清理定时器与订阅、CLI 路径优先级与 8s 超时。
 - `src/panel-static.test.ts`：HTML 面板沙箱红线（无外链 / 无 `100vh` / 无 `innerHTML` / 无 `console`）、脚本可解析、打包头像均为 128×128 PNG。
+- `src/i18n.test.ts`：面板 `data-i18n`/`t()` 引用 key 在 `zh-CN` 与 `en` 字典中全覆盖且非空、英文文案无 CJK、全量 key 集合一致、英文快照/activity 输出无残留中文、`language` 设置解析与伪 locale 映射、manifest 的 `language` 枚举（`auto`/`zh-CN`/`en`）与 `enumLabels` 校验、底栏精简与门牌提示持久化逻辑。
 
 ## 装入与验收（需老板确认权限后执行）
 

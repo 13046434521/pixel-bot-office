@@ -5,8 +5,15 @@ import type {
   ActivityResponse,
   ActivitySession,
   ActivityStep,
-  OpenChatResponse
+  OpenChatResponse,
+  UiLanguage
 } from '../protocol'
+import {
+  msg,
+  toolLabel as translateToolLabel,
+  toolLabelsFor,
+  toolStateLabel as translateToolStateLabel
+} from './i18n'
 
 export const MAX_BOT_NAME_LEN = 100
 export const MAX_CHAT_ID_LEN = 200
@@ -21,6 +28,8 @@ export interface ActivityDeps {
   runOrca: (args: string[]) => Promise<unknown>
   openProtocolUrl?: (url: string) => Promise<void>
   sleep?: (ms: number) => Promise<void>
+  /** Default display language when a request does not carry an explicit `language`. */
+  language?: UiLanguage
 }
 
 const BOT_ID_RE = /^[A-Za-z0-9_][A-Za-z0-9_-]{0,127}$/
@@ -70,32 +79,18 @@ function resultOf(raw: unknown): Record<string, unknown> {
 }
 
 /** Shared tool-name -> short Chinese label map (kept in sync with the panel copy). */
-export const TOOL_LABELS: Record<string, string> = {
-  execute: '执行命令',
-  shell: '执行终端命令',
-  bash: '执行命令',
-  read_file: '读文件',
-  read: '读文件',
-  write_file: '写文件',
-  write: '写文件',
-  edit: '改文件',
-  edit_file: '改文件',
-  websearch: '网页搜索',
-  web_search: '网页搜索',
-  invoke_subagent: '派生子代理',
-  task: '派生子代理',
-  agent: '派生子代理',
-  exit_plan_mode: '提交方案拍板',
-  glob: '查找文件',
-  find: '查找文件',
-  grep: '搜索内容',
-  search: '搜索内容'
+export const TOOL_LABELS: Record<string, string> = toolLabelsFor('zh-CN')
+
+export function toolLabel(name: unknown, language: UiLanguage = 'zh-CN'): string {
+  return translateToolLabel(name, language)
 }
 
-export function toolLabel(name: unknown): string {
-  const key = String(name ?? '').trim()
-  if (!key) return '调用工具'
-  return TOOL_LABELS[key] ?? TOOL_LABELS[key.toLowerCase()] ?? key
+export function toolStateLabel(state: unknown, language: UiLanguage = 'zh-CN'): string {
+  return translateToolStateLabel(state, language)
+}
+
+function explicitLanguage(value: unknown): UiLanguage | null {
+  return value === 'zh-CN' || value === 'en' ? value : null
 }
 
 export interface ValidatedName {
@@ -109,12 +104,17 @@ export interface InvalidName {
 }
 
 /** Non-empty, length-capped and never starts with '-' (flag-injection guard). */
-export function validateCliValue(value: unknown, field: string, max: number): ValidatedName | InvalidName {
-  if (typeof value !== 'string') return { ok: false, error: `${field} 必须是字符串` }
+export function validateCliValue(
+  value: unknown,
+  field: string,
+  max: number,
+  language: UiLanguage = 'zh-CN'
+): ValidatedName | InvalidName {
+  if (typeof value !== 'string') return { ok: false, error: msg(language, 'error.mustBeString', { field }) }
   const trimmed = value.trim()
-  if (!trimmed) return { ok: false, error: `${field} 不能为空` }
-  if (trimmed.length > max) return { ok: false, error: `${field} 过长（>${max}）` }
-  if (trimmed.startsWith('-')) return { ok: false, error: `${field} 不允许以 - 开头` }
+  if (!trimmed) return { ok: false, error: msg(language, 'error.required', { field }) }
+  if (trimmed.length > max) return { ok: false, error: msg(language, 'error.tooLong', { field, max }) }
+  if (trimmed.startsWith('-')) return { ok: false, error: msg(language, 'error.noLeadingDash', { field }) }
   return { ok: true, value: trimmed }
 }
 
@@ -139,14 +139,15 @@ function activeWorkspaceKey(raw: unknown): string {
 
 export async function handleOpenChat(deps: ActivityDeps, input: unknown): Promise<OpenChatResponse> {
   const record = input && typeof input === 'object' ? (input as Record<string, unknown>) : {}
-  const botName = validateCliValue(record.botName, 'botName', MAX_BOT_NAME_LEN)
+  const language = explicitLanguage(record.language) ?? deps.language ?? 'zh-CN'
+  const botName = validateCliValue(record.botName, 'botName', MAX_BOT_NAME_LEN, language)
   if (!botName.ok) return { ok: false, error: botName.error }
-  const chatId = validateCliValue(record.chatId, 'chatId', MAX_CHAT_ID_LEN)
+  const chatId = validateCliValue(record.chatId, 'chatId', MAX_CHAT_ID_LEN, language)
   if (!chatId.ok) return { ok: false, error: chatId.error }
   let botId = ''
   if (record.botId !== undefined && record.botId !== '') {
     if (typeof record.botId !== 'string' || !BOT_ID_RE.test(record.botId)) {
-      return { ok: false, error: 'botId 格式不合法' }
+      return { ok: false, error: msg(language, 'error.invalidBotId') }
     }
     botId = record.botId
   }
@@ -191,7 +192,7 @@ export async function handleOpenChat(deps: ActivityDeps, input: unknown): Promis
           }
         }
         if (targetWorkspaceKey && currentKey !== targetWorkspaceKey) {
-          return { ok: false, error: 'Orca 主窗口未切到目标 Bot 工作区，请确认主窗口未最小化后重试' }
+          return { ok: false, error: msg(language, 'error.workspaceNotSwitched') }
         }
       }
     }
@@ -290,18 +291,32 @@ function isSessionIdSafe(sessionId: string): boolean {
 
 export async function handleActivity(deps: ActivityDeps, input: unknown): Promise<ActivityResponse> {
   const record = input && typeof input === 'object' ? (input as Record<string, unknown>) : {}
-  const botName = validateCliValue(record.botName, 'botName', MAX_BOT_NAME_LEN)
+  const explicit = explicitLanguage(record.language)
+  const language = explicit ?? deps.language ?? 'zh-CN'
+  // Older callers omit `language`; keep their exact response shape, while an explicit language
+  // (always sent by the panel) gets pre-translated step labels plus the language echo.
+  const localizedSteps = explicit !== null
+  const baseExtra: { language?: UiLanguage } = explicit ? { language: explicit } : {}
+  const botName = validateCliValue(record.botName, 'botName', MAX_BOT_NAME_LEN, language)
   if (!botName.ok) {
-    return { ok: false, error: botName.error, sessions: [], sessionId: '', state: 'unknown', steps: [] }
+    return { ok: false, error: botName.error, sessions: [], sessionId: '', state: 'unknown', steps: [], ...baseExtra }
   }
   let requestedSessionId = ''
   if (record.sessionId !== undefined && record.sessionId !== null && record.sessionId !== '') {
-    const session = validateCliValue(record.sessionId, 'sessionId', MAX_SESSION_ID_LEN)
+    const session = validateCliValue(record.sessionId, 'sessionId', MAX_SESSION_ID_LEN, language)
     if (!session.ok) {
-      return { ok: false, error: session.error, sessions: [], sessionId: '', state: 'unknown', steps: [] }
+      return { ok: false, error: session.error, sessions: [], sessionId: '', state: 'unknown', steps: [], ...baseExtra }
     }
     if (!isSessionIdSafe(session.value)) {
-      return { ok: false, error: 'sessionId 格式不合法', sessions: [], sessionId: '', state: 'unknown', steps: [] }
+      return {
+        ok: false,
+        error: msg(language, 'error.invalidSessionId'),
+        sessions: [],
+        sessionId: '',
+        state: 'unknown',
+        steps: [],
+        ...baseExtra
+      }
     }
     requestedSessionId = session.value
   }
@@ -313,15 +328,16 @@ export async function handleActivity(deps: ActivityDeps, input: unknown): Promis
   } catch (error) {
     return {
       ok: false,
-      error: clipText(`agent list 失败：${errorText(error)}`, 160),
+      error: clipText(msg(language, 'error.agentList', { error: errorText(error) }), 160),
       sessions: [],
       sessionId: '',
       state: 'unknown',
-      steps: []
+      steps: [],
+      ...baseExtra
     }
   }
   if (sessions.length === 0) {
-    return { ok: true, sessions: [], sessionId: '', state: 'done', steps: [] }
+    return { ok: true, sessions: [], sessionId: '', state: 'done', steps: [], ...baseExtra }
   }
 
   let target = requestedSessionId
@@ -333,15 +349,29 @@ export async function handleActivity(deps: ActivityDeps, input: unknown): Promis
   try {
     const read = await deps.runOrca(['agent', 'read', target, '--limit', ACTIVITY_READ_LIMIT, '--json'])
     const parsed = parseActivityEntries(read)
-    return { ok: true, sessions, sessionId: target, state: parsed.state, steps: parsed.steps }
+    const steps = localizedSteps ? localizeSteps(parsed.steps, language) : parsed.steps
+    return { ok: true, sessions, sessionId: target, state: parsed.state, steps, ...baseExtra }
   } catch (error) {
     return {
       ok: false,
-      error: clipText(`agent read 失败：${errorText(error)}`, 160),
+      error: clipText(msg(language, 'error.agentRead', { error: errorText(error) }), 160),
       sessions,
       sessionId: target,
       state: 'unknown',
-      steps: []
+      steps: [],
+      ...baseExtra
     }
   }
+}
+
+function localizeSteps(steps: ActivityStep[], language: UiLanguage): ActivityStep[] {
+  return steps.map((step) =>
+    step.kind === 'tool'
+      ? {
+          ...step,
+          toolLabel: toolLabel(step.toolName, language),
+          toolStateLabel: toolStateLabel(step.toolState, language)
+        }
+      : step
+  )
 }

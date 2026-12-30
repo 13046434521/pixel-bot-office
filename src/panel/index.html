@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>像素办公室</title>
+<title data-i18n="app.title">像素办公室</title>
 <style>
   :root {
     --po-ink: #1e293b;
@@ -220,6 +220,9 @@
   .door-dot.grey { background: #94a3b8; }
 
   .door-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     font-size: 10.5px;
     font-weight: 700;
     color: var(--po-muted-fg);
@@ -229,9 +232,27 @@
     border-radius: 999px;
     white-space: nowrap;
     max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .door-hint-text {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
+  .door-hint-close {
+    cursor: pointer;
+    flex-shrink: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 12px;
+    font-weight: 900;
+    line-height: 1;
+    padding: 0 1px;
+  }
+  .door-hint-close:hover { color: var(--po-card-fg); }
 
   /* Stage + pixel viewport */
   .stage {
@@ -1309,22 +1330,26 @@
 <div id="app" class="root">
   <header class="topbar">
     <div class="topbar-title">
-      <span>🏢 像素办公室</span>
+      <span data-i18n="app.name">🏢 像素办公室</span>
       <span id="sync-dot" class="pulse-dot"></span>
-      <span id="sync-text" class="sync-text mono">连接中...</span>
+      <span id="sync-text" class="sync-text mono" data-i18n="sync.connecting">连接中...</span>
     </div>
     <div class="controls">
-      <button id="btn-refresh" class="ctrl-btn" type="button" title="立即触发一轮采集">🔄 立即刷新</button>
-      <button id="btn-pause" class="ctrl-btn" type="button" title="暂停/继续接收实时快照">⏸ 暂停</button>
-      <button id="btn-view" class="ctrl-btn" type="button" title="切换像素全景/紧凑列表">🖼 像素全景</button>
+      <button id="btn-refresh" class="ctrl-btn" type="button" title="立即触发一轮采集" data-i18n-title="controls.refreshTitle">🔄 立即刷新</button>
+      <button id="btn-pause" class="ctrl-btn" type="button" title="暂停/继续接收实时快照" data-i18n-title="controls.pauseTitle">⏸ 暂停</button>
+      <button id="btn-view" class="ctrl-btn" type="button" title="切换像素全景/紧凑列表" data-i18n-title="controls.viewTitle">🖼 像素全景</button>
+      <button id="btn-lang" class="ctrl-btn" type="button" title="切换语言（中文 / English）" data-i18n-title="controls.langTitle">🌐 EN</button>
     </div>
   </header>
 
   <div id="warn-bar" class="warn-bar" hidden></div>
 
-  <nav id="door-bar" class="door-bar" aria-label="群组办公室切换">
+  <nav id="door-bar" class="door-bar" aria-label="群组办公室切换" data-i18n-aria="door.aria">
     <div id="door-tabs" class="door-tabs"></div>
-    <span class="door-hint">点人弹小电视 📺 · 点绿黑板看规划 📋</span>
+    <span id="door-hint" class="door-hint">
+      <span class="door-hint-text" data-i18n="door.hint">点人弹小电视 📺 · 点绿黑板看规划 📋</span>
+      <button id="door-hint-close" class="door-hint-close" type="button" aria-label="关闭提示" title="关闭提示" data-i18n-aria="door.hintClose" data-i18n-title="door.hintClose">×</button>
+    </span>
   </nav>
 
   <div id="stage" class="stage">
@@ -1336,7 +1361,7 @@
     </div>
   </div>
 
-  <div id="empty-state" class="empty-state" hidden>正在收集办公室动态...</div>
+  <div id="empty-state" class="empty-state" hidden data-i18n="empty.loading">正在收集办公室动态...</div>
   <footer id="foot-note" class="foot-note"></footer>
 </div>
 
@@ -1472,6 +1497,352 @@
 
   var api = (typeof orca !== 'undefined' && orca) ? orca : (typeof window !== 'undefined' ? window.orca : null)
 
+  var I18N = {
+    'zh-CN': {
+      'app.title': '像素办公室',
+      'app.name': '🏢 像素办公室',
+      'common.unknown': '未知',
+      'common.unknownError': '未知错误',
+      'common.listSep': '；',
+      'controls.refreshTitle': '立即触发一轮采集',
+      'controls.refresh': '🔄 立即刷新',
+      'controls.refreshing': '⏳ 刷新中',
+      'controls.pauseTitle': '暂停/继续接收实时快照',
+      'controls.pause': '⏸ 暂停',
+      'controls.resume': '▶ 继续',
+      'controls.viewTitle': '切换像素全景/紧凑列表',
+      'controls.viewPixel': '🖼 像素全景',
+      'controls.viewCompact': '📋 紧凑列表',
+      'controls.langTitle': '切换语言（中文 / English）',
+      'controls.langToEn': '🌐 EN',
+      'controls.langToZh': '🌐 ZH',
+      'sync.connecting': '连接中...',
+      'sync.pausedPending': '已暂停 · 有新快照待继续',
+      'sync.pausedClick': '已暂停 · 点击继续',
+      'sync.refreshing': '正在刷新...',
+      'sync.updated': '{time} 更新 · {age} 秒前',
+      'sync.warnSuffix': ' · ⚠{count}',
+      'sync.error': '⚠ {message}',
+      'warn.connection': '⚠️ 连接异常：{message}',
+      'warn.partial': '⚠️ 局部采集异常：{details}',
+      'footer.live': '实时同步 · 更新于 {time}',
+      'footer.waiting': '实时同步 · 等待 Worker 数据',
+      'empty.loading': '正在收集办公室动态...',
+      'empty.noRooms': '暂未发现活跃办公室房间',
+      'empty.noRoomsDetailed': '暂未发现活跃办公室房间（检查隐私或设置中的不活跃天数）',
+      'empty.noMembers': '此房间暂无成员',
+      'door.aria': '群组办公室切换',
+      'door.hint': '点人弹小电视 📺 · 点绿黑板看规划 📋',
+      'door.hintClose': '关闭提示',
+      'door.noRooms': '暂无房间',
+      'door.tab': '🚪 {title}（{count}{members}{needs}）',
+      'door.memberOne': '人',
+      'door.memberMany': '人',
+      'door.needsSuffix': ' · 待拍板{n}',
+      'door.switchTitle': '切换到 {title}',
+      'time.noActivity': '暂无活动',
+      'time.secondsAgo': '{n} 秒前',
+      'time.minutesAgo': '{n} 分钟前',
+      'time.hoursAgo': '{n} 小时前',
+      'time.daysAgo': '{n} 天前',
+      'status.item.in_progress': '进行中',
+      'status.item.waiting': '等待中',
+      'status.item.needs_you': '待拍板',
+      'status.item.planned': '计划中',
+      'status.item.done': '已完成',
+      'status.item.canceled': '已取消',
+      'status.item.cancelled': '已取消',
+      'status.bot.working': '干活中',
+      'status.bot.needs_you': '等拍板',
+      'status.bot.waiting': '等待中',
+      'status.bot.idle': '空闲待命',
+      'tool.execute': '执行命令',
+      'tool.shell': '执行终端命令',
+      'tool.bash': '执行命令',
+      'tool.read': '读文件',
+      'tool.write': '写文件',
+      'tool.edit': '改文件',
+      'tool.websearch': '网页搜索',
+      'tool.subagent': '派生子代理',
+      'tool.exitPlanMode': '提交方案拍板',
+      'tool.find': '查找文件',
+      'tool.search': '搜索内容',
+      'tool.fallback': '调用工具',
+      'toolState.completed': '✓ 已完成',
+      'toolState.running': '⏳ 执行中',
+      'jump.openFailed': '打开会话失败：{message}',
+      'jump.noWorker': '面板未连接 Worker',
+      'jump.done': '已跳转 ✓',
+      'jump.decideArrow': '去拍板 →',
+      'jump.chat': '去会话',
+      'jump.decide': '去拍板',
+      'scene.seatAria': '查看 {name} 的实时明细',
+      'scene.seatTitle': '{name} · {status}（点击打开 CRT 小电视）',
+      'scene.floorAria': '{title}办公室平面图',
+      'scene.boardTitle': '点击展开 {title} 大黑板',
+      'scene.boardCta': '点我看规划',
+      'scene.bossDoor': '👑 老板门',
+      'scene.bossTitleNeeds': '老板门：{count} 项待拍板',
+      'scene.bossTitleNone': '老板门：暂无待拍板事项',
+      'scene.roomBadge': '{title} · {count}{members} · {time}',
+      'scene.enterGroupTitle': '进入群组 {title}',
+      'board.enterGroup': '进入群组 →',
+      'board.title': '📋 {title} · 大黑板',
+      'board.close': '✕ 收起',
+      'board.emptyItems': '本房间暂无活跃任务，全员待命',
+      'board.itemsTitle': '📌 活跃任务清单（{count}）',
+      'board.rosterTitle': '👥 全员花名册（{count}）',
+      'board.noMembers': '暂无成员',
+      'board.bannerSep': ' ｜ ',
+      'compact.openBoard': '📋 展开大黑板',
+      'compact.title': '🚪 {title}',
+      'compact.stats': '{count}{members} · {working}干活{needs}{waiting}',
+      'compact.needsSuffix': ' · 待拍板{n}',
+      'compact.waitingSuffix': ' · 等待{n}',
+      'item.doneMeans': '🎯 完成标准：{value}',
+      'item.wait': '⏳ 等待：{value}',
+      'item.question': '❓ 待拍板：{value}',
+      'item.owner': '负责人：{name}',
+      'item.assigneeSuffix': ' · 执行：{name}',
+      'item.roomSuffix': ' · 房间：{room}',
+      'item.updatedSuffix': ' · 更新：{time}',
+      'tv.noTasks': '暂无关联活跃任务',
+      'tv.chipTitle': '打开 {bot} 在 {room} 的对话',
+      'tv.noSpecialty': '暂无职责说明',
+      'tv.home': '🏠 私聊 / Home',
+      'tv.status': '当前状态',
+      'tv.activeTasks': '关联活跃任务',
+      'tv.worktree': '最近工作区与分支',
+      'tv.chatSummary': '最近对话摘要',
+      'tv.rooms': '所属房间',
+      'tv.off': '⏻ 关机',
+      'tv.pausedSuffix': ' · 已暂停',
+      'tv.lastActivity': '最近活动：{time}',
+      'tv.workspaceFallback': '工作区',
+      'tv.branchNone': '（工作区无分支）',
+      'tv.branchLine': '分支：{branch} · 状态：{status} · {time}',
+      'tv.noWorktree': '暂无 24h 内活跃工作区',
+      'tv.recentChat': '最近对话',
+      'tv.asked': '问：{text}',
+      'tv.said': '答：{text}',
+      'tv.noChat': '暂无对话摘要',
+      'activity.title': '⚡ 实时执行流',
+      'activity.unavailable': '实时流暂时不可用',
+      'activity.loading': '加载中...',
+      'activity.empty': '暂无最近工具步骤或有效发言',
+      'activity.stateWorking': '● 正在执行',
+      'activity.stateDone': '回合结束',
+      'activity.sessionWorking': '（干活中）',
+      'activity.sessionEnded': '（已结束）',
+      'boss.title': '👑 老板门 · 待拍板汇总（{count}）',
+      'boss.empty': '✅ 目前没有需要老板拍板的事项',
+      'boss.banner': '⏳ 以下 {count} 项正等待老板拍板：',
+      'error.panelNotConnected': '当前面板无法连接 Worker',
+      'error.workerChannelUnavailable': 'Worker 请求通道不可用',
+      'error.noOrcaEnv': '未检测到 Orca 面板环境',
+      'error.connectWorker': '无法连接办公室 Worker：{message}',
+      'error.subscribeFailed': '订阅实时快照失败：{message}',
+      'error.refreshFailed': '刷新失败：{message}',
+      'room.solo': '单兵工作室'
+    },
+    en: {
+      'app.title': 'Pixel Office',
+      'app.name': '🏢 Pixel Office',
+      'common.unknown': 'Unknown',
+      'common.unknownError': 'Unknown error',
+      'common.listSep': '; ',
+      'controls.refreshTitle': 'Trigger a collection now',
+      'controls.refresh': '🔄 Refresh now',
+      'controls.refreshing': '⏳ Refreshing',
+      'controls.pauseTitle': 'Pause or resume live snapshot updates',
+      'controls.pause': '⏸ Pause',
+      'controls.resume': '▶ Resume',
+      'controls.viewTitle': 'Switch between pixel panorama and compact list',
+      'controls.viewPixel': '🖼 Pixel view',
+      'controls.viewCompact': '📋 Compact list',
+      'controls.langTitle': 'Switch language (English / Chinese)',
+      'controls.langToEn': '🌐 EN',
+      'controls.langToZh': '🌐 ZH',
+      'sync.connecting': 'Connecting...',
+      'sync.pausedPending': 'Paused · new snapshot waiting',
+      'sync.pausedClick': 'Paused · click to resume',
+      'sync.refreshing': 'Refreshing...',
+      'sync.updated': '{time} updated · {age}s ago',
+      'sync.warnSuffix': ' · ⚠{count}',
+      'sync.error': '⚠ {message}',
+      'warn.connection': '⚠️ Connection issue: {message}',
+      'warn.partial': '⚠️ Partial collection issues: {details}',
+      'footer.live': 'Live · Updated {time}',
+      'footer.waiting': 'Live · Waiting for worker data',
+      'empty.loading': 'Collecting office activity...',
+      'empty.noRooms': 'No active office rooms yet',
+      'empty.noRoomsDetailed': 'No active office rooms found (check privacy or the inactive-days setting)',
+      'empty.noMembers': 'No members in this room yet',
+      'door.aria': 'Switch office room',
+      'door.hint': 'Click a bot for its TV 📺 · Click the green board for the plan 📋',
+      'door.hintClose': 'Dismiss hint',
+      'door.noRooms': 'No rooms yet',
+      'door.tab': '🚪 {title} ({count} {members}{needs})',
+      'door.memberOne': 'member',
+      'door.memberMany': 'members',
+      'door.needsSuffix': ' · needs you {n}',
+      'door.switchTitle': 'Switch to {title}',
+      'time.noActivity': 'No activity',
+      'time.secondsAgo': '{n}s ago',
+      'time.minutesAgo': '{n}m ago',
+      'time.hoursAgo': '{n}h ago',
+      'time.daysAgo': '{n}d ago',
+      'status.item.in_progress': 'In progress',
+      'status.item.waiting': 'Waiting',
+      'status.item.needs_you': 'Needs decision',
+      'status.item.planned': 'Planned',
+      'status.item.done': 'Done',
+      'status.item.canceled': 'Canceled',
+      'status.item.cancelled': 'Canceled',
+      'status.bot.working': 'Working',
+      'status.bot.needs_you': 'Needs you',
+      'status.bot.waiting': 'Waiting',
+      'status.bot.idle': 'Idle',
+      'tool.execute': 'Run command',
+      'tool.shell': 'Run shell command',
+      'tool.bash': 'Run command',
+      'tool.read': 'Read file',
+      'tool.write': 'Write file',
+      'tool.edit': 'Edit file',
+      'tool.websearch': 'Web search',
+      'tool.subagent': 'Spawn subagent',
+      'tool.exitPlanMode': 'Submit plan',
+      'tool.find': 'Find files',
+      'tool.search': 'Search content',
+      'tool.fallback': 'Call tool',
+      'toolState.completed': '✓ Completed',
+      'toolState.running': '⏳ Running',
+      'jump.openFailed': 'Failed to open chat: {message}',
+      'jump.noWorker': 'Panel is not connected to the worker',
+      'jump.done': 'Opened ✓',
+      'jump.decideArrow': 'Decide →',
+      'jump.chat': 'Open chat',
+      'jump.decide': 'Decide',
+      'scene.seatAria': 'View live details for {name}',
+      'scene.seatTitle': '{name} · {status} (click to open CRT TV)',
+      'scene.floorAria': '{title} office floor plan',
+      'scene.boardTitle': 'Open the big chalkboard for {title}',
+      'scene.boardCta': 'View plan',
+      'scene.bossDoor': '👑 Boss door',
+      'scene.bossTitleNeeds': 'Boss door: {count} awaiting decision',
+      'scene.bossTitleNone': 'Boss door: nothing awaiting decision',
+      'scene.roomBadge': '{title} · {count} {members} · {time}',
+      'scene.enterGroupTitle': 'Open group {title}',
+      'board.enterGroup': 'Open group →',
+      'board.title': '📋 {title} · Chalkboard',
+      'board.close': '✕ Close',
+      'board.emptyItems': 'No active tasks in this room; everyone is on standby',
+      'board.itemsTitle': '📌 Active tasks ({count})',
+      'board.rosterTitle': '👥 Team roster ({count})',
+      'board.noMembers': 'No members',
+      'board.bannerSep': ' | ',
+      'compact.openBoard': '📋 Open chalkboard',
+      'compact.title': '🚪 {title}',
+      'compact.stats': '{count} {members} · {working} working{needs}{waiting}',
+      'compact.needsSuffix': ' · needs you {n}',
+      'compact.waitingSuffix': ' · waiting {n}',
+      'item.doneMeans': '🎯 Done means: {value}',
+      'item.wait': '⏳ Waiting: {value}',
+      'item.question': '❓ Needs decision: {value}',
+      'item.owner': 'Owner: {name}',
+      'item.assigneeSuffix': ' · Assignee: {name}',
+      'item.roomSuffix': ' · Room: {room}',
+      'item.updatedSuffix': ' · Updated: {time}',
+      'tv.noTasks': 'No active linked tasks',
+      'tv.chipTitle': 'Open chat for {bot} in {room}',
+      'tv.noSpecialty': 'No specialty',
+      'tv.home': '🏠 Home / DM',
+      'tv.status': 'Current status',
+      'tv.activeTasks': 'Active tasks',
+      'tv.worktree': 'Recent workspace and branch',
+      'tv.chatSummary': 'Recent chat summary',
+      'tv.rooms': 'Rooms',
+      'tv.off': '⏻ Power off',
+      'tv.pausedSuffix': ' · Paused',
+      'tv.lastActivity': 'Last activity: {time}',
+      'tv.workspaceFallback': 'Workspace',
+      'tv.branchNone': '(no branch)',
+      'tv.branchLine': 'Branch: {branch} · Status: {status} · {time}',
+      'tv.noWorktree': 'No active workspace in the last 24h',
+      'tv.recentChat': 'Recent chat',
+      'tv.asked': 'Q: {text}',
+      'tv.said': 'A: {text}',
+      'tv.noChat': 'No chat summary',
+      'activity.title': '⚡ Live activity',
+      'activity.unavailable': 'Live stream is temporarily unavailable',
+      'activity.loading': 'Loading...',
+      'activity.empty': 'No recent tool steps or messages yet',
+      'activity.stateWorking': '● Running',
+      'activity.stateDone': 'Turn finished',
+      'activity.sessionWorking': ' (working)',
+      'activity.sessionEnded': ' (ended)',
+      'boss.title': '👑 Boss door · Decisions needed ({count})',
+      'boss.empty': '✅ Nothing needs your decision right now',
+      'boss.banner': '⏳ {count} items are waiting for your decision:',
+      'error.panelNotConnected': 'This panel cannot reach the worker',
+      'error.workerChannelUnavailable': 'Worker request channel is unavailable',
+      'error.noOrcaEnv': 'Orca panel environment not detected',
+      'error.connectWorker': 'Cannot connect to the office worker: {message}',
+      'error.subscribeFailed': 'Failed to subscribe to live snapshots: {message}',
+      'error.refreshFailed': 'Refresh failed: {message}',
+      'room.solo': 'Solo Studio'
+    }
+  }
+
+  var DOOR_HINT_KEY = 'pixel-bot-office.doorHintSeen'
+  var LANG_STORAGE_KEY = 'pixel-bot-office.language'
+
+  function normalizeLanguageSetting(value) {
+    return value === 'zh-CN' || value === 'en' || value === 'auto' ? value : 'auto'
+  }
+
+  function mapLocaleToLanguage(locale, fallback) {
+    var text = String(locale === undefined || locale === null ? '' : locale).trim().toLowerCase().replace(/_/g, '-')
+    if (!text) return fallback || 'zh-CN'
+    return text === 'zh' || text.indexOf('zh-') === 0 ? 'zh-CN' : 'en'
+  }
+
+  function detectPanelLocale() {
+    if (api && typeof api.locale === 'string' && api.locale) return api.locale
+    try {
+      if (typeof navigator !== 'undefined' && navigator && typeof navigator.language === 'string' && navigator.language) {
+        return navigator.language
+      }
+    } catch (error) {}
+    try {
+      if (typeof document !== 'undefined' && document && document.documentElement && document.documentElement.lang) {
+        return document.documentElement.lang
+      }
+    } catch (error) {}
+    return ''
+  }
+
+  function resolvePanelLanguage(setting, locale) {
+    var normalized = normalizeLanguageSetting(setting)
+    if (normalized === 'zh-CN' || normalized === 'en') return normalized
+    return mapLocaleToLanguage(locale, 'zh-CN')
+  }
+
+  function currentLanguage() {
+    return state.uiLanguage === 'en' ? 'en' : 'zh-CN'
+  }
+
+  function t(key, vars) {
+    var table = I18N[currentLanguage()] || I18N['zh-CN']
+    var template = table[key]
+    if (template === undefined || template === null) template = I18N['zh-CN'][key]
+    if (template === undefined || template === null) return key
+    if (!vars) return template
+    return String(template).replace(/\{([A-Za-z0-9_]+)\}/g, function (match, name) {
+      return Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name]) : match
+    })
+  }
+
   var state = {
     snapshot: null,
     activeRoomKey: null,
@@ -1485,6 +1856,8 @@
     connectionError: '',
     refreshing: false,
     theme: 'light',
+    languageSetting: 'auto',
+    uiLanguage: 'zh-CN',
     avatars: new Map(),
     avatarRequests: new Map()
   }
@@ -1501,38 +1874,39 @@
   var modalTimers = []
   var actPoll = { timer: null, inFlight: false, botId: '', manual: false, sessionId: '', failed: false, stepsSig: '', selectSig: '' }
 
-  var TOOL_LABELS = {
-    execute: '执行命令',
-    shell: '执行终端命令',
-    bash: '执行命令',
-    read_file: '读文件',
-    read: '读文件',
-    write_file: '写文件',
-    write: '写文件',
-    edit: '改文件',
-    edit_file: '改文件',
-    websearch: '网页搜索',
-    web_search: '网页搜索',
-    invoke_subagent: '派生子代理',
-    task: '派生子代理',
-    agent: '派生子代理',
-    exit_plan_mode: '提交方案拍板',
-    glob: '查找文件',
-    find: '查找文件',
-    grep: '搜索内容',
-    search: '搜索内容'
+  var TOOL_LABEL_KEYS = {
+    execute: 'tool.execute',
+    shell: 'tool.shell',
+    bash: 'tool.bash',
+    read_file: 'tool.read',
+    read: 'tool.read',
+    write_file: 'tool.write',
+    write: 'tool.write',
+    edit: 'tool.edit',
+    edit_file: 'tool.edit',
+    websearch: 'tool.websearch',
+    web_search: 'tool.websearch',
+    invoke_subagent: 'tool.subagent',
+    task: 'tool.subagent',
+    agent: 'tool.subagent',
+    exit_plan_mode: 'tool.exitPlanMode',
+    glob: 'tool.find',
+    find: 'tool.find',
+    grep: 'tool.search',
+    search: 'tool.search'
   }
 
   function toolLabel(name) {
     var key = String(name || '').trim()
-    if (!key) return '调用工具'
-    return TOOL_LABELS[key] || TOOL_LABELS[key.toLowerCase()] || key
+    if (!key) return t('tool.fallback')
+    var labelKey = TOOL_LABEL_KEYS[key] || TOOL_LABEL_KEYS[key.toLowerCase()]
+    return labelKey ? t(labelKey) : key
   }
 
-  function toolStateLabel(state) {
-    if (state === 'completed') return '✓ 已完成'
-    if (state === 'running' || state === 'in_progress' || state === 'pending' || state === 'executing') return '⏳ 执行中'
-    return state ? String(state) : ''
+  function toolStateLabel(stateValue) {
+    if (stateValue === 'completed') return t('toolState.completed')
+    if (stateValue === 'running' || stateValue === 'in_progress' || stateValue === 'pending' || stateValue === 'executing') return t('toolState.running')
+    return stateValue ? String(stateValue) : ''
   }
 
   function byId(id) { return document.getElementById(id) }
@@ -1570,12 +1944,12 @@
   }
 
   function fmtRelative(timestamp) {
-    if (!timestamp) return '暂无活动'
+    if (!timestamp) return t('time.noActivity')
     var diff = Math.max(0, Date.now() - timestamp)
-    if (diff < 60000) return Math.max(1, Math.floor(diff / 1000)) + ' 秒前'
-    if (diff < 3600000) return Math.floor(diff / 60000) + ' 分钟前'
-    if (diff < 86400000) return Math.floor(diff / 3600000) + ' 小时前'
-    return Math.floor(diff / 86400000) + ' 天前'
+    if (diff < 60000) return t('time.secondsAgo', { n: Math.max(1, Math.floor(diff / 1000)) })
+    if (diff < 3600000) return t('time.minutesAgo', { n: Math.floor(diff / 60000) })
+    if (diff < 86400000) return t('time.hoursAgo', { n: Math.floor(diff / 3600000) })
+    return t('time.daysAgo', { n: Math.floor(diff / 86400000) })
   }
 
   function fmtClock(timestamp) {
@@ -1585,29 +1959,31 @@
     return pad2(date.getHours()) + ':' + pad2(date.getMinutes())
   }
 
-  var ITEM_STATUS_LABEL = {
-    in_progress: '进行中',
-    waiting: '等待中',
-    needs_you: '待拍板',
-    planned: '计划中',
-    done: '已完成',
-    canceled: '已取消',
-    cancelled: '已取消'
+  var ITEM_STATUS_KEYS = {
+    in_progress: 'status.item.in_progress',
+    waiting: 'status.item.waiting',
+    needs_you: 'status.item.needs_you',
+    planned: 'status.item.planned',
+    done: 'status.item.done',
+    canceled: 'status.item.canceled',
+    cancelled: 'status.item.cancelled'
   }
 
-  var BOT_STATUS_LABEL = {
-    working: '干活中',
-    needs_you: '等拍板',
-    waiting: '等待中',
-    idle: '空闲待命'
+  var BOT_STATUS_KEYS = {
+    working: 'status.bot.working',
+    needs_you: 'status.bot.needs_you',
+    waiting: 'status.bot.waiting',
+    idle: 'status.bot.idle'
   }
 
   function itemStatusLabel(status) {
-    return ITEM_STATUS_LABEL[status] || status || '未知'
+    var key = ITEM_STATUS_KEYS[status]
+    return key ? t(key) : (status || t('common.unknown'))
   }
 
   function botStatusLabel(status) {
-    return BOT_STATUS_LABEL[status] || status || '未知'
+    var key = BOT_STATUS_KEYS[status]
+    return key ? t(key) : (status || t('common.unknown'))
   }
 
   function botStatusClass(status) {
@@ -1631,7 +2007,7 @@
 
   function errorMessage(error) {
     if (error && typeof error.message === 'string' && error.message) return error.message
-    return String(error || '未知错误')
+    return String(error || t('common.unknownError'))
   }
 
   function findBot(botId) {
@@ -1690,7 +2066,7 @@
   function jumpToChat(botName, chatId, btn) {
     if (!chatId || !botName) return
     if (!api || !api.plugin || typeof api.plugin.request !== 'function') {
-      toastError('打开会话失败：面板未连接 Worker')
+      toastError(t('jump.openFailed', { message: t('jump.noWorker') }))
       return
     }
     var original = btn ? btn.textContent : ''
@@ -1701,21 +2077,21 @@
         if (state.snapshot.bots[i].name === botName) { botId = state.snapshot.bots[i].id || ''; break }
       }
     }
-    var payload = { botName: botName, chatId: chatId }
+    var payload = { botName: botName, chatId: chatId, language: state.uiLanguage }
     if (botId) payload.botId = botId
     api.plugin.request('office.openChat', payload).then(function (res) {
       if (btn) btn.disabled = false
       if (res && res.ok === true) {
         if (btn) {
-          btn.textContent = '已跳转 ✓'
+          btn.textContent = t('jump.done')
           setTimeout(function () { btn.textContent = original }, 1600)
         }
       } else {
-        toastError('打开会话失败：' + (res && res.error ? res.error : '未知错误'))
+        toastError(t('jump.openFailed', { message: res && res.error ? res.error : t('common.unknownError') }))
       }
     }).catch(function (err) {
       if (btn) btn.disabled = false
-      toastError('打开会话失败：' + errorMessage(err))
+      toastError(t('jump.openFailed', { message: errorMessage(err) }))
     })
   }
 
@@ -1872,9 +2248,7 @@
       state.receivedAt = Date.now()
       state.connectionError = ''
       updateIndicator()
-      if (dom.footNote) {
-        dom.footNote.textContent = '实时同步 · 每 ' + state.snapshot.refreshIntervalSec + ' 秒采集 · 隐藏 ' + state.snapshot.hideInactiveGroupsDays + ' 天无活动群组 · 数据更新于 ' + fmtTime(state.snapshot.generatedAt)
-      }
+      updateFooter()
       return
     }
     state.snapshot = snapshot
@@ -1910,20 +2284,21 @@
   function updateIndicator() {
     if (!dom.syncDot || !dom.syncText) return
     var dotClass = 'pulse-dot'
-    var text = '连接中...'
+    var text = t('sync.connecting')
     if (state.paused) {
       dotClass += ' paused'
-      text = state.pendingSnapshot ? '已暂停 · 有新快照待继续' : '已暂停 · 点击继续'
+      text = state.pendingSnapshot ? t('sync.pausedPending') : t('sync.pausedClick')
     } else if (state.connectionError) {
       dotClass += ' error'
-      text = '⚠ ' + clip(state.connectionError, 36)
+      text = t('sync.error', { message: clip(state.connectionError, 36) })
     } else if (state.refreshing) {
       dotClass += ' refreshing'
-      text = '正在刷新...'
+      text = t('sync.refreshing')
     } else if (state.snapshot) {
       var warnings = Array.isArray(state.snapshot.warnings) ? state.snapshot.warnings : []
       var age = Math.max(0, Math.floor((Date.now() - state.receivedAt) / 1000))
-      text = fmtTime(state.snapshot.generatedAt) + ' 更新 · ' + age + ' 秒前' + (warnings.length > 0 ? ' · ⚠' + warnings.length : '')
+      text = t('sync.updated', { time: fmtTime(state.snapshot.generatedAt), age: age })
+      if (warnings.length > 0) text += t('sync.warnSuffix', { count: warnings.length })
       dotClass += warnings.length > 0 ? ' warn' : ''
     } else {
       dotClass += ' paused'
@@ -1934,20 +2309,34 @@
 
     if (dom.btnRefresh) {
       dom.btnRefresh.disabled = state.refreshing
-      dom.btnRefresh.textContent = state.refreshing ? '⏳ 刷新中' : '🔄 立即刷新'
+      dom.btnRefresh.textContent = state.refreshing ? t('controls.refreshing') : t('controls.refresh')
     }
     if (dom.btnPause) {
-      dom.btnPause.textContent = state.paused ? '▶ 继续' : '⏸ 暂停'
+      dom.btnPause.textContent = state.paused ? t('controls.resume') : t('controls.pause')
     }
     if (dom.btnView) {
-      dom.btnView.textContent = state.effectiveView === 'pixel' ? '📋 紧凑列表' : '🖼 像素全景'
+      dom.btnView.textContent = state.effectiveView === 'pixel' ? t('controls.viewCompact') : t('controls.viewPixel')
     }
+    updateLanguageButton()
+  }
+
+  function updateFooter() {
+    if (!dom.footNote) return
+    dom.footNote.textContent = state.snapshot
+      ? t('footer.live', { time: fmtClock(state.snapshot.generatedAt) })
+      : t('footer.waiting')
+  }
+
+  function updateLanguageButton() {
+    if (!dom.btnLang) return
+    dom.btnLang.textContent = state.uiLanguage === 'zh-CN' ? t('controls.langToEn') : t('controls.langToZh')
+    dom.btnLang.title = t('controls.langTitle')
   }
 
   function renderWarnings() {
     if (!dom.warnBar) return
     var parts = []
-    if (state.connectionError) parts.push('⚠️ 连接异常：' + state.connectionError)
+    if (state.connectionError) parts.push(t('warn.connection', { message: state.connectionError }))
     if (state.snapshot && Array.isArray(state.snapshot.warnings) && state.snapshot.warnings.length > 0) {
       for (var i = 0; i < state.snapshot.warnings.length; i++) parts.push(String(state.snapshot.warnings[i]))
     }
@@ -1957,7 +2346,7 @@
       return
     }
     dom.warnBar.hidden = false
-    dom.warnBar.textContent = '⚠️ 局部采集异常：' + parts.join('；')
+    dom.warnBar.textContent = t('warn.partial', { details: parts.join(t('common.listSep')) })
   }
 
   function createDoorTab(roomKey) {
@@ -1995,9 +2384,11 @@
         seen.add(room.key)
         tab.dot.className = 'door-dot ' + (room.needsYouCount > 0 ? 'amber' : room.workingCount > 0 ? 'green' : 'grey')
         var count = Array.isArray(room.memberIds) ? room.memberIds.length : 0
-        tab.label.textContent = '🚪 ' + room.title + '（' + count + '人' + (room.needsYouCount > 0 ? ' · 待拍板' + room.needsYouCount : '') + '）'
+        var members = count === 1 ? t('door.memberOne') : t('door.memberMany')
+        var needs = room.needsYouCount > 0 ? t('door.needsSuffix', { n: room.needsYouCount }) : ''
+        tab.label.textContent = t('door.tab', { title: room.title, count: count, members: members, needs: needs })
         tab.root.className = 'door-tab' + (room.key === state.activeRoomKey ? ' active' : '')
-        tab.root.title = '切换到 ' + room.title
+        tab.root.title = t('door.switchTitle', { title: room.title })
       })(rooms[i])
     }
     doorCache.tabs.forEach(function (tab, key) {
@@ -2011,7 +2402,7 @@
         doorCache.hintEl = el('span', 'door-hint')
         dom.doorTabs.appendChild(doorCache.hintEl)
       }
-      doorCache.hintEl.textContent = state.snapshot ? '暂无房间' : '连接中...'
+      doorCache.hintEl.textContent = state.snapshot ? t('door.noRooms') : t('sync.connecting')
     } else if (doorCache.hintEl) {
       if (doorCache.hintEl.parentNode) doorCache.hintEl.parentNode.removeChild(doorCache.hintEl)
       doorCache.hintEl = null
@@ -2082,7 +2473,7 @@
 
     var seat = el('button', 'seat-spot')
     seat.type = 'button'
-    seat.setAttribute('aria-label', '查看 ' + bot.name + ' 的实时明细')
+    seat.setAttribute('aria-label', t('scene.seatAria', { name: bot.name }))
 
     var bubbleCol = el('span', 'seat-bubble-col')
     var bubble = el('span', 'seat-bubble')
@@ -2130,7 +2521,8 @@
       width: (layout.seatW / 960 * 100) + '%',
       height: (205 / H * 100) + '%'
     })
-    entry.seat.title = bot.name + ' · ' + botStatusLabel(bot.status) + '（点击打开 CRT 小电视）'
+    entry.seat.setAttribute('aria-label', t('scene.seatAria', { name: bot.name }))
+    entry.seat.title = t('scene.seatTitle', { name: bot.name, status: botStatusLabel(bot.status) })
     entry.bubble.textContent = bot.bubble || botStatusLabel(bot.status)
     entry.bubble.className = 'seat-bubble ' + bubbleClass(bot.status)
     if (bot.status === 'working' && bot.activitySummary) {
@@ -2159,7 +2551,7 @@
     var H = 600 + Math.max(0, rows.length - 2) * 220
     var scene = el('section', 'room-scene')
     scene.style.aspectRatio = '960 / ' + H
-    scene.setAttribute('aria-label', room.title + '办公室平面图')
+    scene.setAttribute('aria-label', t('scene.floorAria', { title: room.title }))
 
     var floorExtra = el('div', 'floor-extra')
     floorExtra.style.top = (600 / H * 100) + '%'
@@ -2174,12 +2566,12 @@
     // Chalkboard hotspot: 3 lines + group-enter jump button.
     var board = el('button', 'wall-board-spot')
     board.type = 'button'
-    board.title = '点击展开 ' + room.title + ' 大黑板'
+    board.title = t('scene.boardTitle', { title: room.title })
     board.dataset.action = 'open-board'
     var row1 = el('span', 'wb-row1')
     var boardTitle = el('span', 'wb-title')
-    var boardCta = el('span', 'wb-cta', '点我看规划')
-    var enterBtn = el('button', 'wb-enter-group', '进入群组 →')
+    var boardCta = el('span', 'wb-cta', t('scene.boardCta'))
+    var enterBtn = el('button', 'wb-enter-group', t('board.enterGroup'))
     enterBtn.type = 'button'
     wireJumpButton(enterBtn)
     row1.appendChild(boardTitle)
@@ -2200,7 +2592,7 @@
     var door = el('button', 'boss-door-spot')
     door.type = 'button'
     door.dataset.action = 'open-boss'
-    door.appendChild(el('span', 'boss-door-plaque', '👑 老板门'))
+    door.appendChild(el('span', 'boss-door-plaque', t('scene.bossDoor')))
     var doorBadge = el('span', 'boss-badge')
     doorBadge.hidden = true
     door.appendChild(doorBadge)
@@ -2235,14 +2627,16 @@
     var enterTarget = room.kind === 'group' ? findGroupChatForRoom(room) : null
     if (enterTarget) {
       sceneCache.board.enterBtn.hidden = false
-      sceneCache.board.enterBtn.title = '进入群组 ' + room.title
+      sceneCache.board.enterBtn.title = t('scene.enterGroupTitle', { title: room.title })
       sceneCache.board.enterBtn.dataset.botName = enterTarget.botName
       sceneCache.board.enterBtn.dataset.chatId = enterTarget.chatId
     } else {
       sceneCache.board.enterBtn.hidden = true
     }
 
-    sceneCache.door.root.title = needsYouTotal > 0 ? '老板门：' + needsYouTotal + ' 项待拍板' : '老板门：暂无待拍板事项'
+    sceneCache.door.root.title = needsYouTotal > 0
+      ? t('scene.bossTitleNeeds', { count: needsYouTotal })
+      : t('scene.bossTitleNone')
     if (needsYouTotal > 0) {
       sceneCache.door.badge.hidden = false
       sceneCache.door.badge.textContent = String(needsYouTotal)
@@ -2250,7 +2644,13 @@
       sceneCache.door.badge.hidden = true
     }
 
-    sceneCache.badgeEl.textContent = room.title + ' · ' + members.length + '人 · ' + fmtClock(room.lastActivityAt)
+    var sceneMembers = members.length === 1 ? t('door.memberOne') : t('door.memberMany')
+    sceneCache.badgeEl.textContent = t('scene.roomBadge', {
+      title: room.title,
+      count: members.length,
+      members: sceneMembers,
+      time: fmtClock(room.lastActivityAt)
+    })
 
     var seen = new Set()
     for (var index = 0; index < members.length; index++) {
@@ -2296,13 +2696,14 @@
   function renderPixelView() {
     if (!dom.viewPixel) return
     if (!state.snapshot) {
-      if (sceneCache.emptyMsg !== '正在收集办公室动态...') resetScene('正在收集办公室动态...')
+      var loadingMessage = t('empty.loading')
+      if (sceneCache.emptyMsg !== loadingMessage) resetScene(loadingMessage)
       return
     }
     var room = activeRoom()
     if (!room) {
-      if (sceneCache.emptyMsg !== 'no-room') resetScene('暂未发现活跃办公室房间（检查隐私或设置中的不活跃天数）')
-      sceneCache.emptyMsg = 'no-room'
+      var noRoomsMessage = t('empty.noRoomsDetailed')
+      if (sceneCache.emptyMsg !== noRoomsMessage) resetScene(noRoomsMessage)
       return
     }
     var members = roomMembers(room)
@@ -2334,7 +2735,7 @@
     board.appendChild(progress)
     board.appendChild(wait)
     var actions = el('div', 'compact-board-actions')
-    var boardBtn = el('button', 'compact-link', '📋 展开大黑板')
+    var boardBtn = el('button', 'compact-link', t('compact.openBoard'))
     boardBtn.type = 'button'
     boardBtn.addEventListener('click', function () { openModal({ type: 'board', roomKey: roomKey }) })
     actions.appendChild(boardBtn)
@@ -2349,8 +2750,15 @@
 
   function updateCompactCard(card, room) {
     var members = roomMembers(room)
-    card.title.textContent = '🚪 ' + room.title
-    card.stats.textContent = members.length + '人 · ' + room.workingCount + '干活' + (room.needsYouCount > 0 ? ' · 待拍板' + room.needsYouCount : '') + (room.waitingCount > 0 ? ' · 等待' + room.waitingCount : '')
+    card.title.textContent = t('compact.title', { title: room.title })
+    var memberUnit = members.length === 1 ? t('door.memberOne') : t('door.memberMany')
+    card.stats.textContent = t('compact.stats', {
+      count: members.length,
+      members: memberUnit,
+      working: room.workingCount,
+      needs: room.needsYouCount > 0 ? t('compact.needsSuffix', { n: room.needsYouCount }) : '',
+      waiting: room.waitingCount > 0 ? t('compact.waitingSuffix', { n: room.waitingCount }) : ''
+    })
     card.mission.textContent = room.blackboard.mission
     card.progress.textContent = room.blackboard.progress
     card.wait.textContent = room.blackboard.wait
@@ -2362,7 +2770,7 @@
         if (!row) {
           var root = el('button', 'compact-member')
           root.type = 'button'
-          root.setAttribute('aria-label', '查看 ' + bot.name + ' 的实时明细')
+          root.setAttribute('aria-label', t('scene.seatAria', { name: bot.name }))
           var av = el('span', 'compact-av')
           root.appendChild(av)
           var body = el('span', 'compact-member-body')
@@ -2396,7 +2804,7 @@
       }
     })
     if (members.length === 0 && !card.emptyEl) {
-      card.emptyEl = el('div', 'bb-empty', '此房间暂无成员')
+      card.emptyEl = el('div', 'bb-empty', t('empty.noMembers'))
       card.list.appendChild(card.emptyEl)
     } else if (members.length > 0 && card.emptyEl) {
       if (card.emptyEl.parentNode) card.emptyEl.parentNode.removeChild(card.emptyEl)
@@ -2407,20 +2815,24 @@
   function renderCompactView() {
     if (!dom.viewCompact) return
     if (!state.snapshot) {
+      var compactLoading = t('empty.loading')
+      if (compactCache.emptyMsg === compactLoading && dom.viewCompact.firstChild) return
       compactCache.sig = ''
       compactCache.cards.clear()
       clearNode(dom.viewCompact)
-      dom.viewCompact.appendChild(el('div', 'empty-state', '正在收集办公室动态...'))
-      compactCache.emptyMsg = 'loading'
+      dom.viewCompact.appendChild(el('div', 'empty-state', compactLoading))
+      compactCache.emptyMsg = compactLoading
       return
     }
     var rooms = state.snapshot.rooms || []
     if (rooms.length === 0) {
+      var compactNoRooms = t('empty.noRooms')
+      if (compactCache.emptyMsg === compactNoRooms && dom.viewCompact.firstChild) return
       compactCache.sig = ''
       compactCache.cards.clear()
       clearNode(dom.viewCompact)
-      dom.viewCompact.appendChild(el('div', 'empty-state', '暂未发现活跃办公室房间'))
-      compactCache.emptyMsg = 'empty'
+      dom.viewCompact.appendChild(el('div', 'empty-state', compactNoRooms))
+      compactCache.emptyMsg = compactNoRooms
       return
     }
     if (compactCache.emptyMsg) {
@@ -2465,8 +2877,27 @@
 
   /* ---------- Modals (keyed keep-alive: same target => in-place text/class updates only) ---------- */
   function openModal(modal) {
+    hideDoorHint()
     state.modal = modal
     renderModal()
+  }
+
+  function readDoorHintSeen() {
+    try {
+      if (typeof localStorage !== 'undefined' && localStorage) {
+        return localStorage.getItem(DOOR_HINT_KEY) === '1'
+      }
+    } catch (error) {}
+    return false
+  }
+
+  function hideDoorHint() {
+    if (dom.doorHint) dom.doorHint.hidden = true
+    try {
+      if (typeof localStorage !== 'undefined' && localStorage) {
+        localStorage.setItem(DOOR_HINT_KEY, '1')
+      }
+    } catch (error) {}
   }
 
   function clearModalTimers() {
@@ -2579,22 +3010,22 @@
     entry.pill.className = 'bb-pill ' + itemPillClass(item.status)
     if (item.doneMeans) {
       entry.doneLine.hidden = false
-      entry.doneLine.textContent = '🎯 完成标准：' + item.doneMeans
+      entry.doneLine.textContent = t('item.doneMeans', { value: item.doneMeans })
     } else entry.doneLine.hidden = true
     if (item.wait) {
       entry.waitLine.hidden = false
-      entry.waitLine.textContent = '⏳ 等待：' + item.wait
+      entry.waitLine.textContent = t('item.wait', { value: item.wait })
     } else entry.waitLine.hidden = true
     if (item.question) {
       entry.askLine.hidden = false
-      entry.askLine.textContent = '❓ 待拍板：' + item.question
+      entry.askLine.textContent = t('item.question', { value: item.question })
     } else entry.askLine.hidden = true
-    var meta = '负责人：' + (item.ownerName || '—')
-    if (item.assigneeName && item.assigneeName !== item.ownerName) meta += ' · 执行：' + item.assigneeName
-    if (showRoom && item.chatTitle) meta += ' · 房间：' + item.chatTitle
-    meta += ' · 更新：' + fmtRelative(item.updatedAt)
+    var meta = t('item.owner', { name: item.ownerName || '—' })
+    if (item.assigneeName && item.assigneeName !== item.ownerName) meta += t('item.assigneeSuffix', { name: item.assigneeName })
+    if (showRoom && item.chatTitle) meta += t('item.roomSuffix', { room: item.chatTitle })
+    meta += t('item.updatedSuffix', { time: fmtRelative(item.updatedAt) })
     entry.metaLine.textContent = meta
-    setupJumpButton(entry.jump, item.ownerName || fallbackBotName || '', typeof item.chatId === 'string' ? item.chatId : '', item.status === 'needs_you', item.status === 'needs_you' ? '去拍板 →' : '去会话')
+    setupJumpButton(entry.jump, item.ownerName || fallbackBotName || '', typeof item.chatId === 'string' ? item.chatId : '', item.status === 'needs_you', item.status === 'needs_you' ? t('jump.decideArrow') : t('jump.chat'))
     if (changed) flashRow(entry.root)
   }
 
@@ -2637,7 +3068,7 @@
     entry.sig = sig
     entry.text.textContent = '#' + item.number + ' ' + clip(item.title, 60) + ' [' + itemStatusLabel(item.status) + ']'
     entry.text.title = item.title
-    setupJumpButton(entry.jump, item.ownerName || '', typeof item.chatId === 'string' ? item.chatId : '', item.status === 'needs_you', item.status === 'needs_you' ? '去拍板' : '去会话')
+    setupJumpButton(entry.jump, item.ownerName || '', typeof item.chatId === 'string' ? item.chatId : '', item.status === 'needs_you', item.status === 'needs_you' ? t('jump.decide') : t('jump.chat'))
     if (changed) flashRow(entry.root)
   }
 
@@ -2663,7 +3094,7 @@
       }
     })
     if (seen.size === 0 && !container.emptyHint) {
-      container.emptyHint = el('span', 'tv-line', '暂无关联活跃任务')
+      container.emptyHint = el('span', 'tv-line', t('tv.noTasks'))
       container.appendChild(container.emptyHint)
     } else if (seen.size > 0 && container.emptyHint) {
       if (container.emptyHint.parentNode) container.emptyHint.parentNode.removeChild(container.emptyHint)
@@ -2681,7 +3112,7 @@
       (function (gc) {
         var chip = el('button', 'tv-chip', gc.title)
         chip.type = 'button'
-        chip.title = '打开 ' + bot.name + ' 在 ' + gc.title + ' 的对话'
+        chip.title = t('tv.chipTitle', { bot: bot.name, room: gc.title })
         chip.addEventListener('click', function (event) {
           event.stopPropagation()
           event.preventDefault()
@@ -2694,9 +3125,9 @@
     if (made > 0) return
     var titles = Array.isArray(bot.groupTitles) ? bot.groupTitles : []
     if (titles.length > 0) {
-      for (var t = 0; t < titles.length; t++) container.appendChild(el('span', 'tv-chip readonly', titles[t]))
+      for (var i = 0; i < titles.length; i++) container.appendChild(el('span', 'tv-chip readonly', titles[i]))
     } else {
-      container.appendChild(el('span', 'tv-chip readonly', '单兵工作室'))
+      container.appendChild(el('span', 'tv-chip readonly', t('room.solo')))
     }
   }
 
@@ -2733,7 +3164,7 @@
     actPoll.failed = true
     if (modalCache.refs && modalCache.refs.act) {
       modalCache.refs.act.note.hidden = false
-      modalCache.refs.act.note.textContent = '实时流暂时不可用'
+      modalCache.refs.act.note.textContent = t('activity.unavailable')
     }
     scheduleActivity(bot, 10000)
   }
@@ -2742,7 +3173,7 @@
     if (actPoll.inFlight) return
     if (!api || !api.plugin || typeof api.plugin.request !== 'function') return
     actPoll.inFlight = true
-    var payload = { botName: bot.name }
+    var payload = { botName: bot.name, language: state.uiLanguage }
     if (sessionId) payload.sessionId = sessionId
     api.plugin.request('office.activity', payload).then(function (res) {
       actPoll.inFlight = false
@@ -2786,7 +3217,7 @@
           var option = document.createElement('option')
           option.value = session.sessionId
           var st = session.sessionId === res.sessionId ? stateValue : session.state
-          option.textContent = clip(session.title || session.sessionId, 40) + (st === 'working' ? '（干活中）' : '（已结束）')
+          option.textContent = clip(session.title || session.sessionId, 40) + (st === 'working' ? t('activity.sessionWorking') : t('activity.sessionEnded'))
           act.select.appendChild(option)
         })(sessions[i])
       }
@@ -2797,7 +3228,7 @@
       actPoll.sessionId = res.sessionId
     }
     act.stateBadge.className = 'tv-act-state ' + (stateValue === 'working' ? 'working' : stateValue === 'done' ? 'done' : 'unknown')
-    act.stateBadge.textContent = stateValue === 'working' ? '● 正在执行' : stateValue === 'done' ? '回合结束' : String(stateValue)
+    act.stateBadge.textContent = stateValue === 'working' ? t('activity.stateWorking') : stateValue === 'done' ? t('activity.stateDone') : String(stateValue)
     act.note.hidden = !actPoll.failed
 
     var steps = Array.isArray(res.steps) ? res.steps : []
@@ -2810,7 +3241,7 @@
     clearNode(act.list)
     act.list.scrollTop = 0
     if (steps.length === 0) {
-      act.list.appendChild(el('div', 'tv-act-empty', '暂无最近工具步骤或有效发言'))
+      act.list.appendChild(el('div', 'tv-act-empty', t('activity.empty')))
       return
     }
     for (var s = steps.length - 1; s >= 0; s--) {
@@ -2818,11 +3249,12 @@
         if (step.kind === 'tool') {
           var row = el('div', 'tv-act-step tool')
           row.appendChild(el('span', 'act-icon', '🔧'))
-          row.appendChild(el('span', 'act-label', toolLabel(step.toolName)))
-          if (step.toolName && toolLabel(step.toolName) !== step.toolName) {
+          var label = step.toolLabel || toolLabel(step.toolName)
+          row.appendChild(el('span', 'act-label', label))
+          if (step.toolName && label !== step.toolName) {
             row.appendChild(el('span', 'tv-act-tool', '(' + step.toolName + ')'))
           }
-          var stateTxt = toolStateLabel(step.toolState)
+          var stateTxt = step.toolStateLabel || toolStateLabel(step.toolState)
           if (stateTxt) row.appendChild(el('span', 'tv-act-state-txt', stateTxt))
           act.list.appendChild(row)
         } else {
@@ -2853,7 +3285,7 @@
     headBody.appendChild(nameEl)
     headBody.appendChild(metaEl)
     head.appendChild(headBody)
-    var homeBtn = el('button', 'tv-home-btn', '🏠 私聊 / Home')
+    var homeBtn = el('button', 'tv-home-btn', t('tv.home'))
     homeBtn.type = 'button'
     wireJumpButton(homeBtn)
     head.appendChild(homeBtn)
@@ -2861,18 +3293,18 @@
     head.appendChild(badge)
     screen.appendChild(head)
 
-    var statusLines = appendField(screen, '当前状态')
+    var statusLines = appendField(screen, t('tv.status'))
     var itemsField = el('div', 'tv-field')
-    itemsField.appendChild(el('span', 'tv-label', '关联活跃任务'))
+    itemsField.appendChild(el('span', 'tv-label', t('tv.activeTasks')))
     var itemsList = el('div')
     itemsList.className = 'tv-tasks'
     itemsField.appendChild(itemsList)
     screen.appendChild(itemsField)
-    var worktreeLines = appendField(screen, '最近工作区与分支')
-    var chatLines = appendField(screen, '最近对话摘要')
+    var worktreeLines = appendField(screen, t('tv.worktree'))
+    var chatLines = appendField(screen, t('tv.chatSummary'))
 
     var roomsField = el('div', 'tv-field')
-    roomsField.appendChild(el('span', 'tv-label', '所属房间'))
+    roomsField.appendChild(el('span', 'tv-label', t('tv.rooms')))
     var chips = el('div', 'tv-chips')
     roomsField.appendChild(chips)
     screen.appendChild(roomsField)
@@ -2880,19 +3312,19 @@
     // Live activity stream block
     var actBlock = el('div', 'tv-act')
     var actHead = el('div', 'tv-act-head')
-    actHead.appendChild(el('span', 'tv-act-title', '⚡ 实时执行流'))
+    actHead.appendChild(el('span', 'tv-act-title', t('activity.title')))
     var actSelect = document.createElement('select')
     actSelect.className = 'tv-act-select'
     actHead.appendChild(actSelect)
     var actState = el('span', 'tv-act-state unknown', '—')
     actHead.appendChild(actState)
     actBlock.appendChild(actHead)
-    var actNote = el('div', 'tv-act-note', '实时流暂时不可用')
+    var actNote = el('div', 'tv-act-note', t('activity.unavailable'))
     actNote.hidden = true
     actBlock.appendChild(actNote)
     var actList = el('div', 'tv-act-list')
     actBlock.appendChild(actList)
-    actList.appendChild(el('div', 'tv-act-empty', '加载中...'))
+    actList.appendChild(el('div', 'tv-act-empty', t('activity.loading')))
     screen.appendChild(actBlock)
 
     chassis.appendChild(screen)
@@ -2910,7 +3342,7 @@
     ledRow.appendChild(el('span', 'tv-led'))
     ledRow.appendChild(el('span', '', 'ON'))
     side.appendChild(ledRow)
-    var off = el('button', 'tv-off', '⏻ 关机')
+    var off = el('button', 'tv-off', t('tv.off'))
     off.type = 'button'
     off.addEventListener('click', closeModal)
     side.appendChild(off)
@@ -2944,32 +3376,36 @@
 
   function updateBotTv(refs, bot) {
     refs.nameEl.textContent = bot.name
-    refs.metaEl.textContent = (bot.agent || '—') + ' · ' + (bot.specialty || '暂无职责说明')
+    refs.metaEl.textContent = (bot.agent || '—') + ' · ' + (bot.specialty || t('tv.noSpecialty'))
     refs.badge.textContent = botStatusLabel(bot.status)
     refs.badge.className = 'tv-badge ' + badgeStatusClass(bot.status)
     var homeChatId = bot.homeChatId || bot.lastChatId || ''
-    setupJumpButton(refs.homeBtn, bot.name, homeChatId, false, '🏠 私聊 / Home')
+    setupJumpButton(refs.homeBtn, bot.name, homeChatId, false, t('tv.home'))
     setLines(refs.statusLines, [
-      botStatusLabel(bot.status) + ' · ' + (bot.bubble || '') + (bot.paused ? ' · 已暂停' : ''),
-      '最近活动：' + fmtRelative(bot.lastActivityAt)
+      botStatusLabel(bot.status) + ' · ' + (bot.bubble || '') + (bot.paused ? t('tv.pausedSuffix') : ''),
+      t('tv.lastActivity', { time: fmtRelative(bot.lastActivityAt) })
     ])
     syncTvTaskRows(refs.itemRows, refs.itemsList, bot)
     if (bot.worktree) {
       var wt = bot.worktree
       setLines(refs.worktreeLines, [
-        (wt.name || wt.repo || '工作区') + (wt.repo ? ' · ' + wt.repo : ''),
-        '分支：' + (wt.branch || '（工作区无分支）') + ' · 状态：' + (wt.status || '—') + ' · ' + fmtRelative(wt.updatedAt)
+        (wt.name || wt.repo || t('tv.workspaceFallback')) + (wt.repo ? ' · ' + wt.repo : ''),
+        t('tv.branchLine', {
+          branch: wt.branch || t('tv.branchNone'),
+          status: wt.status || '—',
+          time: fmtRelative(wt.updatedAt)
+        })
       ])
     } else {
-      setLines(refs.worktreeLines, ['暂无 24h 内活跃工作区'])
+      setLines(refs.worktreeLines, [t('tv.noWorktree')])
     }
     if (bot.lastChatTitle || bot.lastAsked || bot.lastSaid) {
-      var chatValues = [(bot.lastChatTitle || '最近对话') + ' · ' + fmtRelative(bot.lastActivityAt)]
-      if (bot.lastAsked) chatValues.push('问：' + clip(bot.lastAsked, 120))
-      if (bot.lastSaid) chatValues.push('答：' + clip(bot.lastSaid, 120))
+      var chatValues = [(bot.lastChatTitle || t('tv.recentChat')) + ' · ' + fmtRelative(bot.lastActivityAt)]
+      if (bot.lastAsked) chatValues.push(t('tv.asked', { text: clip(bot.lastAsked, 120) }))
+      if (bot.lastSaid) chatValues.push(t('tv.said', { text: clip(bot.lastSaid, 120) }))
       setLines(refs.chatLines, chatValues)
     } else {
-      setLines(refs.chatLines, ['暂无对话摘要'])
+      setLines(refs.chatLines, [t('tv.noChat')])
     }
     updateRoomChips(refs.chips, bot)
   }
@@ -2981,10 +3417,10 @@
     var title = el('h3', 'bb-title')
     head.appendChild(title)
     var actions = el('div', 'bb-head-actions')
-    var enterBtn = el('button', 'bb-enter-group', '进入群组 →')
+    var enterBtn = el('button', 'bb-enter-group', t('board.enterGroup'))
     enterBtn.type = 'button'
     wireJumpButton(enterBtn)
-    var close = el('button', 'close-chalk', '✕ 收起')
+    var close = el('button', 'close-chalk', t('board.close'))
     close.type = 'button'
     close.addEventListener('click', closeModal)
     actions.appendChild(enterBtn)
@@ -3006,7 +3442,7 @@
 
     var itemsTitle = el('div', 'bb-sec-title')
     board.appendChild(itemsTitle)
-    var emptyItems = el('div', 'bb-empty', '本房间暂无活跃任务，全员待命')
+    var emptyItems = el('div', 'bb-empty', t('board.emptyItems'))
     emptyItems.hidden = true
     board.appendChild(emptyItems)
     var itemList = el('div', 'bb-item-list')
@@ -3037,27 +3473,27 @@
   }
 
   function updateBoardModal(refs, room) {
-    refs.title.textContent = '📋 ' + room.title + ' · 大黑板'
+    refs.title.textContent = t('board.title', { title: room.title })
     var enterTarget = room.kind === 'group' ? findGroupChatForRoom(room) : null
     if (enterTarget) {
       refs.enterBtn.hidden = false
-      refs.enterBtn.title = '进入群组 ' + room.title
+      refs.enterBtn.title = t('scene.enterGroupTitle', { title: room.title })
       refs.enterBtn.dataset.botName = enterTarget.botName
       refs.enterBtn.dataset.chatId = enterTarget.chatId
     } else {
       refs.enterBtn.hidden = true
     }
-    refs.banner.textContent = room.blackboard.mission + ' ｜ ' + room.blackboard.wait
+    refs.banner.textContent = room.blackboard.mission + t('board.bannerSep') + room.blackboard.wait
     refs.stepNow.textContent = room.blackboard.mission
     refs.stepDone.textContent = room.blackboard.progress
     refs.stepWait.textContent = room.blackboard.wait
     var items = roomItems(room)
-    refs.itemsTitle.textContent = '📌 活跃任务清单（' + items.length + '）'
+    refs.itemsTitle.textContent = t('board.itemsTitle', { count: items.length })
     refs.emptyItems.hidden = items.length > 0
     syncItemRows(refs.itemRows, refs.itemList, items, false, '')
 
     var members = roomMembers(room)
-    refs.rosterTitle.textContent = '👥 全员花名册（' + members.length + '）'
+    refs.rosterTitle.textContent = t('board.rosterTitle', { count: members.length })
     var seen = new Set()
     for (var m = 0; m < members.length; m++) {
       (function (bot) {
@@ -3092,7 +3528,7 @@
       }
     })
     if (members.length === 0 && !refs.rosterEmpty) {
-      refs.rosterEmpty = el('div', 'bb-empty', '暂无成员')
+      refs.rosterEmpty = el('div', 'bb-empty', t('board.noMembers'))
       refs.roster.appendChild(refs.rosterEmpty)
     } else if (members.length > 0 && refs.rosterEmpty) {
       if (refs.rosterEmpty.parentNode) refs.rosterEmpty.parentNode.removeChild(refs.rosterEmpty)
@@ -3106,13 +3542,13 @@
     var head = el('div', 'bb-head')
     var title = el('h3', 'bb-title')
     head.appendChild(title)
-    var close = el('button', 'close-chalk', '✕ 收起')
+    var close = el('button', 'close-chalk', t('board.close'))
     close.type = 'button'
     close.addEventListener('click', closeModal)
     head.appendChild(close)
     board.appendChild(head)
 
-    var empty = el('div', 'bb-empty', '✅ 目前没有需要老板拍板的事项')
+    var empty = el('div', 'bb-empty', t('boss.empty'))
     board.appendChild(empty)
     var banner = el('div', 'bb-mission-banner')
     board.appendChild(banner)
@@ -3130,10 +3566,10 @@
     for (var i = 0; i < allItems.length; i++) {
       if (allItems[i].status === 'needs_you') needs.push(allItems[i])
     }
-    refs.title.textContent = '👑 老板门 · 待拍板汇总（' + needs.length + '）'
+    refs.title.textContent = t('boss.title', { count: needs.length })
     refs.empty.hidden = needs.length > 0
     refs.banner.hidden = needs.length === 0
-    refs.banner.textContent = '⏳ 以下 ' + needs.length + ' 项正等待老板拍板：'
+    refs.banner.textContent = t('boss.banner', { count: needs.length })
     syncItemRows(refs.itemRows, refs.list, needs, true, '')
   }
 
@@ -3195,23 +3631,110 @@
   }
 
   /* ---------- Wiring ---------- */
+  function applyStaticTexts() {
+    if (typeof document === 'undefined' || !document) return
+    var textNodes = document.querySelectorAll('[data-i18n]')
+    for (var i = 0; i < textNodes.length; i++) {
+      var key = textNodes[i].getAttribute('data-i18n')
+      if (key) textNodes[i].textContent = t(key)
+    }
+    var titleNodes = document.querySelectorAll('[data-i18n-title]')
+    for (var j = 0; j < titleNodes.length; j++) {
+      var titleKey = titleNodes[j].getAttribute('data-i18n-title')
+      if (titleKey) titleNodes[j].title = t(titleKey)
+    }
+    var ariaNodes = document.querySelectorAll('[data-i18n-aria]')
+    for (var k = 0; k < ariaNodes.length; k++) {
+      var ariaKey = ariaNodes[k].getAttribute('data-i18n-aria')
+      if (ariaKey) ariaNodes[k].setAttribute('aria-label', t(ariaKey))
+    }
+    updateLanguageButton()
+  }
+
+  function applyLanguageState(setting) {
+    state.languageSetting = normalizeLanguageSetting(setting)
+    var next = resolvePanelLanguage(state.languageSetting, detectPanelLocale())
+    var changed = next !== state.uiLanguage
+    state.uiLanguage = next
+    if (typeof document !== 'undefined' && document) {
+      document.documentElement.lang = next
+      document.title = t('app.title')
+    }
+    applyStaticTexts()
+    return changed
+  }
+
+  function readStoredLanguage() {
+    try {
+      if (typeof localStorage !== 'undefined' && localStorage) {
+        return normalizeLanguageSetting(localStorage.getItem(LANG_STORAGE_KEY))
+      }
+    } catch (error) {}
+    return 'auto'
+  }
+
+  function writeStoredLanguage(value) {
+    try {
+      if (typeof localStorage !== 'undefined' && localStorage) {
+        localStorage.setItem(LANG_STORAGE_KEY, value)
+      }
+    } catch (error) {}
+  }
+
+  function rerenderForLanguage() {
+    applyStaticTexts()
+    sceneCache.sig = ''
+    compactCache.sig = ''
+    if (modalCache.node) teardownModal()
+    renderAll()
+  }
+
+  function loadLanguageSetting() {
+    var settingsApi = api && api.settings && typeof api.settings.get === 'function' ? api.settings : null
+    if (!settingsApi) {
+      var stored = readStoredLanguage()
+      return Promise.resolve(applyLanguageState(stored))
+    }
+    return settingsApi.get().then(function (values) {
+      var value = values && typeof values === 'object' ? values.language : undefined
+      return applyLanguageState(value === undefined ? 'auto' : value)
+    }).catch(function () {
+      return applyLanguageState(readStoredLanguage())
+    })
+  }
+
+  function setLanguageSetting(value) {
+    var normalized = normalizeLanguageSetting(value)
+    var settingsApi = api && api.settings && typeof api.settings.set === 'function' ? api.settings : null
+    var apply = function () {
+      var changed = applyLanguageState(normalized)
+      if (changed) rerenderForLanguage()
+      else updateLanguageButton()
+    }
+    if (settingsApi) {
+      return Promise.resolve(settingsApi.set('language', normalized)).then(apply).catch(function () {
+        writeStoredLanguage(normalized)
+        apply()
+      })
+    }
+    writeStoredLanguage(normalized)
+    apply()
+    return Promise.resolve()
+  }
+
   function renderAll() {
     updateIndicator()
     renderWarnings()
     renderDoorTabs()
     renderView()
     renderModal()
-    if (dom.footNote) {
-      dom.footNote.textContent = state.snapshot
-        ? '实时同步 · 每 ' + state.snapshot.refreshIntervalSec + ' 秒采集 · 隐藏 ' + state.snapshot.hideInactiveGroupsDays + ' 天无活动群组 · 数据更新于 ' + fmtTime(state.snapshot.generatedAt)
-        : '实时同步 · 等待 Worker 数据'
-    }
+    updateFooter()
   }
 
   function doRefresh() {
     if (state.refreshing) return
     if (!api || !api.plugin || typeof api.plugin.request !== 'function') {
-      state.connectionError = '当前面板无法连接 Worker'
+      state.connectionError = t('error.panelNotConnected')
       renderAll()
       return
     }
@@ -3227,7 +3750,7 @@
       updateIndicator()
     }).catch(function (error) {
       state.refreshing = false
-      state.connectionError = '刷新失败：' + errorMessage(error)
+      state.connectionError = t('error.refreshFailed', { message: errorMessage(error) })
       updateIndicator()
       renderWarnings()
     })
@@ -3257,6 +3780,21 @@
       renderView()
       updateIndicator()
     })
+    if (dom.btnLang) {
+      dom.btnLang.addEventListener('click', function () {
+        var target = state.uiLanguage === 'zh-CN' ? 'en' : 'zh-CN'
+        setLanguageSetting(target)
+      })
+    }
+    if (dom.doorHintClose) {
+      dom.doorHintClose.addEventListener('click', function (event) {
+        if (event) {
+          event.stopPropagation()
+          event.preventDefault()
+        }
+        hideDoorHint()
+      })
+    }
     dom.modalBackdrop.addEventListener('click', closeModal)
     document.addEventListener('keydown', function (event) {
       if (event && (event.key === 'Escape' || event.key === 'Esc')) closeModal()
@@ -3337,8 +3875,11 @@
     dom.btnRefresh = byId('btn-refresh')
     dom.btnPause = byId('btn-pause')
     dom.btnView = byId('btn-view')
+    dom.btnLang = byId('btn-lang')
     dom.warnBar = byId('warn-bar')
     dom.doorTabs = byId('door-tabs')
+    dom.doorHint = byId('door-hint')
+    dom.doorHintClose = byId('door-hint-close')
     dom.viewPixel = byId('view-pixel')
     dom.viewCompact = byId('view-compact')
     dom.modalLayer = byId('modal-layer')
@@ -3346,6 +3887,10 @@
     dom.modalContent = byId('modal-content')
     dom.emptyState = byId('empty-state')
     dom.footNote = byId('foot-note')
+
+    state.uiLanguage = resolvePanelLanguage(state.languageSetting, detectPanelLocale())
+    applyLanguageState(state.languageSetting)
+    if (dom.doorHint && readDoorHintSeen()) dom.doorHint.hidden = true
 
     bindControls()
     bindTheme()
@@ -3358,17 +3903,34 @@
           applySnapshot(snapshot)
         })
       } catch (error) {
-        state.connectionError = '订阅实时快照失败：' + errorMessage(error)
+        state.connectionError = t('error.subscribeFailed', { message: errorMessage(error) })
+      }
+    }
+
+    if (api && api.settings && typeof api.settings.onDidChange === 'function') {
+      try {
+        api.settings.onDidChange(function (change) {
+          if (!change || change.key !== 'language') return
+          loadLanguageSetting().then(function (changed) {
+            if (changed) rerenderForLanguage()
+          })
+        })
+      } catch (error) {
+        // Settings listener is best-effort; the globe button still switches immediately.
       }
     }
 
     renderAll()
 
     if (!api) {
-      state.connectionError = '未检测到 Orca 面板环境'
+      state.connectionError = t('error.noOrcaEnv')
       renderAll()
       return
     }
+
+    loadLanguageSetting().then(function (changed) {
+      if (changed) rerenderForLanguage()
+    })
 
     // Instant first paint from the stored snapshot, then request a fresh one from the worker.
     Promise.resolve()
@@ -3382,14 +3944,14 @@
       .catch(function () {})
       .then(function () {
         if (!api.plugin || typeof api.plugin.request !== 'function') {
-          state.connectionError = 'Worker 请求通道不可用'
+          state.connectionError = t('error.workerChannelUnavailable')
           renderAll()
           return null
         }
         return api.plugin.request('office.snapshot', {}).then(function (snapshot) {
           applySnapshot(snapshot)
         }).catch(function (error) {
-          state.connectionError = '无法连接办公室 Worker：' + errorMessage(error)
+          state.connectionError = t('error.connectWorker', { message: errorMessage(error) })
           updateIndicator()
           renderWarnings()
         })

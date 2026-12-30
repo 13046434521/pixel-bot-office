@@ -1,5 +1,6 @@
 // Status bar text/tone policy. Kept pure so tests can assert the <= 64-char limit and tone tiers.
-import type { OfficeSnapshot } from '../protocol'
+import type { OfficeSnapshot, UiLanguage } from '../protocol'
+import { msg } from './i18n'
 
 export type StatusBarTone = 'neutral' | 'accent' | 'success' | 'warning'
 
@@ -23,7 +24,8 @@ function shortTitle(title: string): string {
   return title.length > 14 ? `${title.slice(0, 13)}…` : title
 }
 
-export function buildStatusBarUpdate(snapshot: OfficeSnapshot): StatusBarUpdate {
+export function buildStatusBarUpdate(snapshot: OfficeSnapshot, language?: UiLanguage): StatusBarUpdate {
+  const lang: UiLanguage = language ?? snapshot.language ?? 'zh-CN'
   const { totals, rooms, warnings } = snapshot
   const focus =
     rooms.find((room) => room.needsYouCount > 0) ??
@@ -34,23 +36,39 @@ export function buildStatusBarUpdate(snapshot: OfficeSnapshot): StatusBarUpdate 
   let text: string
   if (focus) {
     const waiting = focus.needsYouCount + focus.waitingCount
-    text = `${shortTitle(focus.title)}:${focus.workingCount}干活 ${waiting}等`
-    if (totals.needsYou > 0) text += ` · 待拍板${totals.needsYou}`
-    else if (totals.waiting > 0) text += ` · 等待${totals.waiting}`
-    else if (totals.working === 0) text += ' · 全员待命'
+    text = msg(lang, 'statusBar.focus', {
+      title: shortTitle(focus.title),
+      working: focus.workingCount,
+      waiting
+    })
+    if (totals.needsYou > 0) text += msg(lang, 'statusBar.focusNeedsYou', { count: totals.needsYou })
+    else if (totals.waiting > 0) text += msg(lang, 'statusBar.focusWaiting', { count: totals.waiting })
+    else if (totals.working === 0) text += msg(lang, 'statusBar.focusAllIdle')
   } else {
-    text = totals.bots > 0 ? `像素办公室 · ${totals.bots} 位 Bot` : '像素办公室 · 暂无数据'
+    text =
+      totals.bots > 0
+        ? msg(lang, 'statusBar.officeBots', { bots: totals.bots })
+        : msg(lang, 'statusBar.officeEmpty')
   }
-  if (warnings.length > 0) text += ` · ⚠${warnings.length}`
+  if (warnings.length > 0) text += msg(lang, 'statusBar.warnCount', { count: warnings.length })
 
   let tone: StatusBarTone = 'success'
   if (warnings.length > 0) tone = 'neutral'
   else if (totals.needsYou > 0) tone = 'warning'
   else if (totals.working > 0) tone = 'accent'
 
-  let tooltip = `像素办公室 · ${totals.rooms} 房间 / ${totals.bots} Bot · ${totals.working} 干活 · 待拍板 ${totals.needsYou} · 等待 ${totals.waiting}`
+  let tooltip = msg(lang, 'statusBar.tooltip', {
+    rooms: totals.rooms,
+    bots: totals.bots,
+    working: totals.working,
+    needsYou: totals.needsYou,
+    waiting: totals.waiting
+  })
   if (warnings.length > 0) {
-    tooltip += ` · ⚠ 异常(${warnings.length})：${warnings.join('；')}`
+    tooltip += msg(lang, 'statusBar.issues', {
+      count: warnings.length,
+      details: warnings.join(msg(lang, 'statusBar.issueJoin'))
+    })
   }
 
   return {

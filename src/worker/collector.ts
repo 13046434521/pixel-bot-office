@@ -8,11 +8,13 @@ import type {
   OfficeItem,
   OfficeRoom,
   OfficeSnapshot,
-  OfficeWorktree
+  OfficeWorktree,
+  UiLanguage
 } from '../protocol'
 import { emptySnapshot } from '../protocol'
-import { MAX_SUMMARY_LEN, SUMMARY_READ_LIMIT, parseActivityEntries, toolLabel } from './activity'
+import { MAX_SUMMARY_LEN, SUMMARY_READ_LIMIT, parseActivityEntries } from './activity'
 import type { BotHome } from './avatar'
+import { msg, toolLabel } from './i18n'
 
 export const CLI_CONCURRENCY = 4
 export const MAX_WARNINGS = 12
@@ -30,6 +32,8 @@ export interface CollectOptions {
   refreshIntervalSec: number
   hideInactiveGroupsDays: number
   now?: number
+  /** Display language for worker-rendered copy; defaults to zh-CN for old callers. */
+  language?: UiLanguage
 }
 
 interface RawBot {
@@ -66,14 +70,19 @@ interface RawWorktree {
   agents: string[]
 }
 
-const STATUS_LABELS: Record<string, string> = {
-  in_progress: '进行中',
-  waiting: '等待中',
-  needs_you: '待拍板',
-  planned: '计划中',
-  done: '已完成',
-  canceled: '已取消',
-  cancelled: '已取消'
+const STATUS_LABEL_KEYS: Record<string, string> = {
+  in_progress: 'status.in_progress',
+  waiting: 'status.waiting',
+  needs_you: 'status.needs_you',
+  planned: 'status.planned',
+  done: 'status.done',
+  canceled: 'status.canceled',
+  cancelled: 'status.cancelled'
+}
+
+function itemStatusLabel(status: string, language: UiLanguage): string {
+  const key = STATUS_LABEL_KEYS[status]
+  return key ? msg(language, key as Parameters<typeof msg>[1]) : status
 }
 
 const STATUS_PRIORITY: Record<string, number> = {
@@ -206,7 +215,8 @@ function parseWorktrees(raw: unknown): RawWorktree[] {
 function parseItem(
   raw: unknown,
   fallbackOwner: string,
-  fallbackChatTitle: string
+  fallbackChatTitle: string,
+  language: UiLanguage
 ): RawItem | null {
   if (!raw || typeof raw !== 'object') return null
   const record = raw as Record<string, unknown>
@@ -267,7 +277,7 @@ function parseItem(
     title,
     doneMeans: clipText(record.doneMeans, 160),
     status,
-    statusLabel: STATUS_LABELS[status] ?? status,
+    statusLabel: itemStatusLabel(status, language),
     wait: clipText(waitText, 140),
     question: clipText(questionText, 140),
     chatTitle: chatTitle || clipText(fallbackChatTitle, 60),
@@ -278,12 +288,12 @@ function parseItem(
   }
 }
 
-function parseItems(raw: unknown, ownerName: string): RawItem[] {
+function parseItems(raw: unknown, ownerName: string, language: UiLanguage): RawItem[] {
   const result = resultOf(raw)
   const listValue = Array.isArray(result.items) ? result.items : []
   const items: RawItem[] = []
   for (const value of listValue) {
-    const item = parseItem(value, ownerName, '')
+    const item = parseItem(value, ownerName, '', language)
     if (item) items.push(item)
   }
   return items
@@ -341,7 +351,8 @@ function buildBlackboard(
   kind: 'group' | 'solo',
   memberCount: number,
   workingCount: number,
-  items: RawItem[]
+  items: RawItem[],
+  language: UiLanguage
 ): { board: OfficeBlackboard; needsYouCount: number; waitingCount: number } {
   const sorted = sortItems(items)
   const top = sorted[0]
@@ -353,31 +364,31 @@ function buildBlackboard(
   const idleCount = Math.max(0, memberCount - workingCount)
 
   const mission = top
-    ? `📌 总任务：#${top.number} ${clipText(top.title, 56)}`
+    ? msg(language, 'board.missionItem', { number: top.number, title: clipText(top.title, 56) })
     : kind === 'solo'
-      ? `📌 定位：单兵工作室 · ${memberCount} 人待命`
-      : `📌 总任务：${clipText(title, 24)} 暂无活跃任务`
+      ? msg(language, 'board.missionSolo', { members: memberCount })
+      : msg(language, 'board.missionEmpty', { title: clipText(title, 24) })
 
   const progress =
     workingCount > 0
-      ? `⚡ 进展：${workingCount} 人干活中 · ${idleCount} 人待命 · 活跃任务 ${itemCount} 项`
-      : `✅ 进展：全员 ${memberCount} 人待命 · 活跃任务 ${itemCount} 项`
+      ? msg(language, 'board.progressWorking', { working: workingCount, idle: idleCount, items: itemCount })
+      : msg(language, 'board.progressIdle', { members: memberCount, items: itemCount })
 
   let wait: string
   let tone: OfficeBlackboard['tone']
   if (needsYou) {
     const detail = clipText(needsYou.question || needsYou.wait || needsYou.title, 46)
-    wait = `⏳ 大家在等：#${needsYou.number} ${detail}（待老板拍板）`
+    wait = msg(language, 'board.waitNeedsYou', { number: needsYou.number, detail })
     tone = 'needs_you'
   } else if (waiting) {
     const detail = clipText(waiting.wait || waiting.question || waiting.title, 52)
-    wait = `⏳ 大家在等：#${waiting.number} ${detail}`
+    wait = msg(language, 'board.waitWaiting', { number: waiting.number, detail })
     tone = 'waiting'
   } else if (workingCount > 0) {
-    wait = `⚡ 当前状态：${workingCount} 人正在推进，暂无卡点`
+    wait = msg(language, 'board.waitWorking', { working: workingCount })
     tone = 'working'
   } else {
-    wait = '☕ 当前状态：全员空闲，待新任务'
+    wait = msg(language, 'board.waitIdle')
     tone = 'idle'
   }
 
@@ -404,12 +415,12 @@ function pickWorktree(botName: string, worktrees: RawWorktree[]): OfficeWorktree
   }
 }
 
-function bubbleFor(status: BotWorkStatus, paused: boolean): string {
-  if (status === 'needs_you') return '📋 等老板拍板'
-  if (status === 'working') return '⚡ 正在干活'
-  if (status === 'waiting') return '⏳ 等待推进'
-  if (paused) return '⏸ 已暂停'
-  return '☕ 空闲待命'
+function bubbleFor(status: BotWorkStatus, paused: boolean, language: UiLanguage): string {
+  if (status === 'needs_you') return msg(language, 'bubble.needs_you')
+  if (status === 'working') return msg(language, 'bubble.working')
+  if (status === 'waiting') return msg(language, 'bubble.waiting')
+  if (paused) return msg(language, 'bubble.paused')
+  return msg(language, 'bubble.idle')
 }
 
 function latestActivity(chats: RawChat[]): number | null {
@@ -429,6 +440,7 @@ export async function collectOfficeSnapshot(
   const now = options.now ?? Date.now()
   const refreshIntervalSec = options.refreshIntervalSec
   const hideInactiveGroupsDays = options.hideInactiveGroupsDays
+  const language: UiLanguage = options.language === 'en' ? 'en' : 'zh-CN'
   const warnings: string[] = []
   const warn = (message: string): void => {
     if (warnings.length < MAX_WARNINGS) warnings.push(clipText(message, 170))
@@ -440,7 +452,7 @@ export async function collectOfficeSnapshot(
     const raw = await deps.runOrca(['bot', 'list', '--json'])
     bots = parseBots(raw)
   } catch (error) {
-    warn(`bot list 失败：${errorText(error)}`)
+    warn(msg(language, 'warn.botList', { error: errorText(error) }))
   }
 
   // 2. Per-bot chats + items and the global worktree listing share a concurrency-4 queue.
@@ -465,14 +477,14 @@ export async function collectOfficeSnapshot(
     const key = taskKeys[index]
     if (!key) return
     if (!outcome.ok) {
-      if (key.kind === 'chats') warn(`chats(${key.bot}) 失败：${outcome.error}`)
-      else if (key.kind === 'items') warn(`items(${key.bot}) 失败：${outcome.error}`)
-      else warn(`worktree ps 失败：${outcome.error}`)
+      if (key.kind === 'chats') warn(msg(language, 'warn.chats', { bot: key.bot, error: outcome.error }))
+      else if (key.kind === 'items') warn(msg(language, 'warn.items', { bot: key.bot, error: outcome.error }))
+      else warn(msg(language, 'warn.worktrees', { error: outcome.error }))
       return
     }
     if (key.kind === 'chats') chatsByBot.set(key.bot, parseChats(outcome.value))
     else if (key.kind === 'items') {
-      rawItemsByOwner.set(key.bot, parseItems(outcome.value, key.bot))
+      rawItemsByOwner.set(key.bot, parseItems(outcome.value, key.bot, language))
     } else worktrees = parseWorktrees(outcome.value)
   })
 
@@ -485,7 +497,7 @@ export async function collectOfficeSnapshot(
         if (home.botId && home.hasAvatar) homeAvatarIds.add(home.botId)
       }
     } catch (error) {
-      warn(`扫描本地头像失败：${errorText(error)}`)
+      warn(msg(language, 'warn.avatarScan', { error: errorText(error) }))
     }
   }
 
@@ -619,7 +631,7 @@ export async function collectOfficeSnapshot(
       specialty: clipText(bot.specialty, 80),
       paused: bot.paused,
       status,
-      bubble: bubbleFor(status, bot.paused),
+      bubble: bubbleFor(status, bot.paused, language),
       lastActivityAt: latestActivity(chats),
       lastAsked: clipText(summaryChat?.lastAsked, 140),
       lastSaid: clipText(summaryChat?.lastSaid, 140),
@@ -651,7 +663,12 @@ export async function collectOfficeSnapshot(
           const { steps } = parseActivityEntries(raw)
           for (let index = steps.length - 1; index >= 0; index -= 1) {
             const step = steps[index]
-            if (step.kind === 'tool') return clipText(`🔧 ${toolLabel(step.toolName)}`, MAX_SUMMARY_LEN)
+            if (step.kind === 'tool') {
+              return clipText(
+                msg(language, 'summary.toolPrefix', { label: toolLabel(step.toolName, language) }),
+                MAX_SUMMARY_LEN
+              )
+            }
           }
           for (let index = steps.length - 1; index >= 0; index -= 1) {
             const step = steps[index]
@@ -699,7 +716,7 @@ export async function collectOfficeSnapshot(
     )
     for (const item of roomItems) groupAssignedUids.add(item.uid)
     const workingCount = memberBots.filter((bot) => bot.status === 'working').length
-    const built = buildBlackboard(group.title, 'group', memberBots.length, workingCount, roomItems)
+    const built = buildBlackboard(group.title, 'group', memberBots.length, workingCount, roomItems, language)
     rooms.push({
       key,
       title: clipText(group.title, 60),
@@ -730,10 +747,11 @@ export async function collectOfficeSnapshot(
       }
     }
     const workingCount = memberBots.filter((bot) => bot.status === 'working').length
-    const built = buildBlackboard('单兵工作室', 'solo', memberBots.length, workingCount, soloItems)
+    const soloTitle = msg(language, 'room.solo')
+    const built = buildBlackboard(soloTitle, 'solo', memberBots.length, workingCount, soloItems, language)
     rooms.push({
       key,
-      title: '单兵工作室',
+      title: soloTitle,
       kind: 'solo',
       memberIds: memberBots.map((bot) => bot.id),
       itemNumbers: soloItems.map((item) => item.number),
@@ -784,7 +802,7 @@ export async function collectOfficeSnapshot(
     return right.number - left.number
   })
 
-  const snapshot = emptySnapshot(now, refreshIntervalSec, hideInactiveGroupsDays, warnings)
+  const snapshot = emptySnapshot(now, refreshIntervalSec, hideInactiveGroupsDays, warnings, language)
   snapshot.rooms = rooms
   snapshot.bots = botsOut
   snapshot.items = terms

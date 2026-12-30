@@ -3,6 +3,8 @@
 import { execFile } from 'node:child_process'
 import type { ExecFileCallback, ExecFileError, ExecFileOptions } from 'node:child_process'
 import { existsSync } from 'node:fs'
+import type { UiLanguage } from '../protocol'
+import { msg } from './i18n'
 
 export const CLI_TIMEOUT_MS = 8000
 export const CLI_MAX_BUFFER = 8 * 1024 * 1024
@@ -12,6 +14,7 @@ export const ORCA_FALLBACK_PATH =
 export interface OrcaRunner {
   run(args: string[], timeoutMs?: number): Promise<string>
   runJson(args: string[], timeoutMs?: number): Promise<unknown>
+  setLanguage?(language: UiLanguage): void
 }
 
 export type ExecFileLike = (
@@ -26,6 +29,7 @@ export interface RunnerOptions {
   env?: Record<string, string | undefined>
   timeoutMs?: number
   exists?: (path: string) => boolean
+  language?: UiLanguage
 }
 
 /** Candidate binaries in priority order, de-duplicated, without ever touching a shell. */
@@ -49,13 +53,18 @@ function asText(value: string | Uint8Array | null | undefined): string {
   return ''
 }
 
-function formatFailure(args: string[], error: ExecFileError, stderr: string): Error {
+function formatFailure(
+  args: string[],
+  error: ExecFileError,
+  stderr: string,
+  language: UiLanguage
+): Error {
   const command = `orca ${args[0] ?? ''} ${args[1] ?? ''}`.trim()
   if (error && (error.killed || error.code === 'ETIMEDOUT')) {
-    return new Error(`${command} 超时（>${CLI_TIMEOUT_MS}ms）`)
+    return new Error(msg(language, 'cli.timeout', { command, ms: CLI_TIMEOUT_MS }))
   }
   const detail = snippet(stderr || error?.message || error?.code || 'unknown error')
-  return new Error(`${command} 失败: ${detail}`)
+  return new Error(msg(language, 'cli.failed', { command, detail }))
 }
 
 export function createOrcaRunner(options: RunnerOptions = {}): OrcaRunner {
@@ -66,10 +75,11 @@ export function createOrcaRunner(options: RunnerOptions = {}): OrcaRunner {
     ((file, args, opts, cb) => execFile(file, args, opts, cb as never))
   const exists = options.exists ?? existsSync
   let resolved: string | null = null
+  let language: UiLanguage = options.language === 'en' ? 'en' : 'zh-CN'
 
   const run = (args: string[], overrideTimeoutMs?: number): Promise<string> => {
     if (!Array.isArray(args) || args.some((arg) => typeof arg !== 'string')) {
-      return Promise.reject(new Error('orca CLI 参数必须是字符串数组'))
+      return Promise.reject(new Error(msg(language, 'cli.argsMustBeStrings')))
     }
     const candidates = resolved ? [resolved] : candidateOrcaPaths(env)
     const limit = overrideTimeoutMs ?? timeoutMs
@@ -79,7 +89,11 @@ export function createOrcaRunner(options: RunnerOptions = {}): OrcaRunner {
       const tryNext = (lastError: ExecFileError | null): void => {
         if (index >= candidates.length) {
           rejectPromise(
-            new Error(`找不到可用的 orca CLI：${snippet(lastError?.message ?? 'not found')}`)
+            new Error(
+              msg(language, 'cli.notFound', {
+                detail: snippet(lastError?.message ?? 'not found')
+              })
+            )
           )
           return
         }
@@ -104,13 +118,13 @@ export function createOrcaRunner(options: RunnerOptions = {}): OrcaRunner {
               (error.killed && !asText(stdout) && !asText(stderr))
             ) {
               if (error.killed && error.code !== 'ENOENT') {
-                rejectPromise(formatFailure(args, error, asText(stderr)))
+                rejectPromise(formatFailure(args, error, asText(stderr), language))
                 return
               }
               tryNext(error)
               return
             }
-            rejectPromise(formatFailure(args, error, asText(stderr)))
+            rejectPromise(formatFailure(args, error, asText(stderr), language))
             return
           }
           resolved = bin
@@ -131,7 +145,9 @@ export function createOrcaRunner(options: RunnerOptions = {}): OrcaRunner {
         } catch (thrown) {
           rejectPromise(
             new Error(
-              `orca CLI 启动失败: ${snippet(thrown instanceof Error ? thrown.message : thrown)}`
+              msg(language, 'cli.launchFailed', {
+                detail: snippet(thrown instanceof Error ? thrown.message : thrown)
+              })
             )
           )
         }
@@ -146,7 +162,7 @@ export function createOrcaRunner(options: RunnerOptions = {}): OrcaRunner {
     try {
       parsed = JSON.parse(output.replace(/^\uFEFF/, ''))
     } catch {
-      throw new Error(`orca ${args[0] ?? ''} 返回了非 JSON 输出`)
+      throw new Error(msg(language, 'cli.nonJson', { command: args[0] ?? '' }))
     }
     if (parsed && typeof parsed === 'object' && (parsed as { ok?: unknown }).ok === false) {
       const errorField = (parsed as { error?: { message?: unknown; code?: unknown } }).error
@@ -155,11 +171,17 @@ export function createOrcaRunner(options: RunnerOptions = {}): OrcaRunner {
           ? errorField.message
           : errorField && typeof errorField.code === 'string'
             ? errorField.code
-            : '命令返回失败'
-      throw new Error(`orca ${args[0] ?? ''} 失败: ${snippet(message)}`)
+            : msg(language, 'cli.commandReturnedFailure')
+      throw new Error(
+        msg(language, 'cli.commandFailed', { command: args[0] ?? '', message: snippet(message) })
+      )
     }
     return parsed
   }
 
-  return { run, runJson }
+  const setLanguage = (next: UiLanguage): void => {
+    language = next === 'en' ? 'en' : 'zh-CN'
+  }
+
+  return { run, runJson, setLanguage }
 }

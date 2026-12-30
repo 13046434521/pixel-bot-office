@@ -127,12 +127,13 @@ function makeDeps(fixture: Fixture, calls?: string[][]): CollectDeps {
 
 function collect(
   fixture: Fixture,
-  overrides: { hideInactiveGroupsDays?: number; refreshIntervalSec?: number } = {}
+  overrides: { hideInactiveGroupsDays?: number; refreshIntervalSec?: number; language?: 'zh-CN' | 'en' } = {}
 ): Promise<OfficeSnapshot> {
   return collectOfficeSnapshot(makeDeps(fixture), {
     now: NOW,
     refreshIntervalSec: overrides.refreshIntervalSec ?? 10,
-    hideInactiveGroupsDays: overrides.hideInactiveGroupsDays ?? 7
+    hideInactiveGroupsDays: overrides.hideInactiveGroupsDays ?? 7,
+    language: overrides.language
   })
 }
 
@@ -633,4 +634,91 @@ test('fills activitySummary only for working bots and degrades silently on read 
   const serialized = JSON.stringify(snapshot)
   assert.equal(serialized.includes('data:image'), false)
   assert.equal(serialized.includes('base64'), false)
+})
+
+test('renders English snapshot copy with no residual Chinese when language is en', async () => {
+  const fixture: Fixture = {
+    bots: [
+      { id: 'a', name: 'Worker-A', agent: 'opencode2', specialty: 'Build things' },
+      { id: 'b', name: 'Worker-B', agent: 'kimi', specialty: 'Review things' },
+      { id: 'c', name: 'Solo-Bot', agent: 'kimi', specialty: 'Solo things' }
+    ],
+    chats: {
+      'Worker-A': [groupChat('a1', 'Group-One', NOW - 100, 'open')],
+      'Worker-B': [groupChat('b1', 'Group-One', NOW - 200, 'settled')],
+      'Solo-Bot': [groupChat('c1', 'Alone-Room', NOW - 300, 'settled')]
+    },
+    items: {
+      'Worker-B': [
+        {
+          uid: 'en-1',
+          number: 1,
+          title: 'Needs review',
+          status: 'needs_you',
+          chat: { title: 'Group-One' },
+          question: { gist: 'Approve release' },
+          owner: { name: 'Worker-B' },
+          assignee: { name: 'Worker-B' },
+          updatedAt: NOW - 10
+        },
+        {
+          uid: 'en-2',
+          number: 2,
+          title: 'Waiting task',
+          status: 'waiting',
+          chat: { title: 'Group-One' },
+          wait: { text: 'Waiting on reviewer' },
+          owner: { name: 'Worker-B' },
+          updatedAt: NOW - 20
+        }
+      ]
+    },
+    worktrees: [],
+    agentReads: {
+      'bot-group-member-a1': {
+        ok: true,
+        result: {
+          entries: [
+            { kind: 'message', role: 'assistant', text: 'Almost done' },
+            { kind: 'tool', name: 'read_file', state: 'completed' }
+          ]
+        }
+      }
+    }
+  }
+  const snapshot = await collect(fixture, { language: 'en' })
+  assert.equal(snapshot.language, 'en')
+  assert.equal(botByName(snapshot, 'Worker-A').bubble, '⚡ Working')
+  assert.equal(botByName(snapshot, 'Worker-A').activitySummary, '🔧 Read file')
+  assert.equal(botByName(snapshot, 'Worker-B').bubble, '📋 Needs your call')
+  assert.equal(snapshot.items.find((item) => item.uid === 'en-1')?.statusLabel, 'Needs decision')
+  assert.equal(snapshot.items.find((item) => item.uid === 'en-2')?.statusLabel, 'Waiting')
+  const group = roomByTitle(snapshot, 'Group-One')
+  assert.match(group.blackboard.mission, /Mission/)
+  assert.match(group.blackboard.mission, /Needs review/)
+  assert.match(group.blackboard.progress, /Progress/)
+  assert.match(group.blackboard.wait, /Waiting on you/)
+  assert.equal(group.blackboard.tone, 'needs_you')
+  const solo = roomByTitle(snapshot, 'Solo Studio')
+  assert.equal(solo.title, 'Solo Studio')
+  assert.match(solo.blackboard.mission, /Solo Studio/)
+  const serialized = JSON.stringify(snapshot)
+  assert.equal(/[\u3000-\u9fff\uff00-\uffef]/.test(serialized), false, serialized)
+
+  // Failure warnings also follow the language and keep the raw error detail.
+  const failing = await collect(
+    {
+      bots: [{ id: 'a', name: 'Alpha' }, { id: 'b', name: 'Beta' }],
+      chats: { Alpha: [groupChat('a', 'Group-One', NOW - 100, 'open')] },
+      fail: { botList: 'root-boom' }
+    },
+    { language: 'en' }
+  )
+  assert.ok(failing.warnings.some((line) => line.includes('bot list failed: root-boom')))
+  assert.equal(/[\u3000-\u9fff\uff00-\uffef]/.test(failing.warnings.join('\n')), false)
+
+  // Default remains zh-CN for old callers.
+  const zh = await collect(fixture)
+  assert.equal(zh.language, 'zh-CN')
+  assert.equal(botByName(zh, 'Worker-A').bubble, '⚡ 正在干活')
 })

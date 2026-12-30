@@ -1,8 +1,14 @@
 // Worker controller: single-flight collection, timers/debounce, settings, handlers and commands.
 import type { OrcaWorkerApi } from 'orca/worker'
-import type { AvatarResponse, OfficeSnapshot } from '../protocol'
+import type { AvatarResponse, LanguageSetting, OfficeSnapshot, UiLanguage } from '../protocol'
 import { emptySnapshot } from '../protocol'
 import { handleActivity, handleOpenChat } from './activity'
+import {
+  detectWorkerLocale,
+  msg,
+  normalizeLanguageSetting,
+  resolveLanguage
+} from './i18n'
 import { buildStatusBarUpdate } from './status'
 
 export const DEFAULT_REFRESH_INTERVAL_SEC = 10
@@ -31,6 +37,7 @@ export interface CollectRunOptions {
   refreshIntervalSec: number
   hideInactiveGroupsDays: number
   now: number
+  language: UiLanguage
 }
 
 export interface OfficeDeps {
@@ -42,6 +49,10 @@ export interface OfficeDeps {
   debounceMs?: number
   openProtocolUrl?: (url: string) => Promise<void>
   sleep?: (ms: number) => Promise<void>
+  /** Test seam / override for the worker's environment locale under `language: auto`. */
+  systemLocale?: string
+  /** Lets the worker forward its resolved UI language to shared helpers such as the CLI bridge. */
+  setLanguage?: (language: UiLanguage) => void
 }
 
 export interface OfficeController {
@@ -93,6 +104,8 @@ export function createOfficeController(orca: OrcaWorkerApi, deps: OfficeDeps): O
   let lastSnapshot: OfficeSnapshot | null = null
   let refreshIntervalSec = DEFAULT_REFRESH_INTERVAL_SEC
   let hideInactiveGroupsDays = DEFAULT_HIDE_INACTIVE_DAYS
+  let languageSetting: LanguageSetting = 'auto'
+  let uiLanguage: UiLanguage = resolveLanguage('auto', deps.systemLocale ?? detectWorkerLocale())
   let intervalTimer: unknown = null
   let debounceTimer: unknown = null
   let inFlight: Promise<OfficeSnapshot> | null = null
@@ -111,7 +124,8 @@ export function createOfficeController(orca: OrcaWorkerApi, deps: OfficeDeps): O
       timers.now(),
       refreshIntervalSec,
       hideInactiveGroupsDays,
-      warning ? [warning] : []
+      warning ? [warning] : [],
+      uiLanguage
     )
 
   const loadSettings = async (): Promise<void> => {
@@ -130,8 +144,15 @@ export function createOfficeController(orca: OrcaWorkerApi, deps: OfficeDeps): O
         MIN_HIDE_INACTIVE_DAYS,
         MAX_HIDE_INACTIVE_DAYS
       )
+      languageSetting = normalizeLanguageSetting((record as Record<string, unknown>).language)
+      uiLanguage = resolveLanguage(languageSetting, deps.systemLocale ?? detectWorkerLocale())
+      try {
+        deps.setLanguage?.(uiLanguage)
+      } catch {
+        // Forwarding the display language to helpers must never break a refresh.
+      }
     } catch (error) {
-      log(`pixel-bot-office: 读取设置失败 ${errorText(error)}`)
+      log(msg(uiLanguage, 'log.readSettings', { error: errorText(error) }))
     }
   }
 
@@ -141,11 +162,12 @@ export function createOfficeController(orca: OrcaWorkerApi, deps: OfficeDeps): O
       snapshot = await deps.collect({
         refreshIntervalSec,
         hideInactiveGroupsDays,
-        now: timers.now()
+        now: timers.now(),
+        language: uiLanguage
       })
     } catch (error) {
-      log(`pixel-bot-office: 采集失败(${reason}) ${errorText(error)}`)
-      snapshot = fallbackSnapshot(`采集失败：${errorText(error)}`)
+      log(msg(uiLanguage, 'log.collect', { reason, error: errorText(error) }))
+      snapshot = fallbackSnapshot(msg(uiLanguage, 'warn.collectFailed', { error: errorText(error) }))
     }
     if (disposed) return snapshot
     lastSnapshot = snapshot
@@ -154,22 +176,22 @@ export function createOfficeController(orca: OrcaWorkerApi, deps: OfficeDeps): O
       if (serialized.length < 256 * 1024) {
         await orca.storage.set(STORAGE_KEY, snapshot as unknown as never)
       } else {
-        log('pixel-bot-office: snapshot 超过 256 KiB，跳过持久化缓存')
+        log(msg(uiLanguage, 'log.snapshotTooLarge'))
       }
     } catch (error) {
-      log(`pixel-bot-office: 写入 lastSnapshot 失败 ${errorText(error)}`)
+      log(msg(uiLanguage, 'log.persistFailed', { error: errorText(error) }))
     }
     try {
-      const update = buildStatusBarUpdate(snapshot)
+      const update = buildStatusBarUpdate(snapshot, uiLanguage)
       await orca.host.call('statusBar.update', update)
     } catch (error) {
-      log(`pixel-bot-office: 更新状态栏失败 ${errorText(error)}`)
+      log(msg(uiLanguage, 'log.statusFailed', { error: errorText(error) }))
     }
     if (disposed) return snapshot
     try {
       orca.panels.post('office.snapshot', snapshot)
     } catch (error) {
-      log(`pixel-bot-office: 推送 snapshot 失败 ${errorText(error)}`)
+      log(msg(uiLanguage, 'log.postFailed', { error: errorText(error) }))
     }
     return snapshot
   }
@@ -225,7 +247,7 @@ export function createOfficeController(orca: OrcaWorkerApi, deps: OfficeDeps): O
 
   const handleSettingsChange = async (key: string): Promise<void> => {
     if (disposed) return
-    if (key !== 'refreshIntervalSec' && key !== 'hideInactiveGroupsDays') return
+    if (key !== 'refreshIntervalSec' && key !== 'hideInactiveGroupsDays' && key !== 'language') return
     await loadSettings()
     if (disposed) return
     scheduleInterval()
@@ -261,13 +283,20 @@ export function createOfficeController(orca: OrcaWorkerApi, deps: OfficeDeps): O
   disposables.push(
     orca.panels.handle('office.openChat', async (input) =>
       handleOpenChat(
-        { runOrca: deps.runOrca, openProtocolUrl: deps.openProtocolUrl, sleep: deps.sleep },
+        {
+          runOrca: deps.runOrca,
+          openProtocolUrl: deps.openProtocolUrl,
+          sleep: deps.sleep,
+          language: uiLanguage
+        },
         input
       )
     )
   )
   disposables.push(
-    orca.panels.handle('office.activity', async (input) => handleActivity({ runOrca: deps.runOrca }, input))
+    orca.panels.handle('office.activity', async (input) =>
+      handleActivity({ runOrca: deps.runOrca, language: uiLanguage }, input)
+    )
   )
 
   // Commands
@@ -278,20 +307,25 @@ export function createOfficeController(orca: OrcaWorkerApi, deps: OfficeDeps): O
         const listed = await deps.runOrca(['plugin', 'list', '--json'])
         pluginKey = pickPluginKey(listed)
       } catch (error) {
-        log(`pixel-bot-office: plugin list 失败，使用回退 key ${errorText(error)}`)
+        log(msg(uiLanguage, 'log.pluginListFailed', { error: errorText(error) }))
       }
       try {
         await deps.runOrca(['plugin', 'open', pluginKey, '--panel', 'office'])
-        return `已打开像素办公室（${pluginKey}）`
+        return msg(uiLanguage, 'command.opened', { pluginKey })
       } catch (error) {
-        return `打开像素办公室失败：${errorText(error)}`
+        return msg(uiLanguage, 'command.openFailed', { error: errorText(error) })
       }
     })
   )
   disposables.push(
     orca.commands.register('pixel-bot-office.refresh', async (): Promise<string> => {
       const snapshot = await refresh('command')
-      return `像素办公室已刷新：${snapshot.totals.rooms} 房间 · ${snapshot.totals.bots} Bot · ${snapshot.totals.working} 干活 · 待拍板 ${snapshot.totals.needsYou}`
+      return msg(uiLanguage, 'command.refreshed', {
+        rooms: snapshot.totals.rooms,
+        bots: snapshot.totals.bots,
+        working: snapshot.totals.working,
+        needsYou: snapshot.totals.needsYou
+      })
     })
   )
 

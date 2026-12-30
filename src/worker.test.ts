@@ -4,6 +4,15 @@ import type { OfficeDeps, OfficeTimers } from './worker/core'
 import { MAX_AVATAR_BYTES, createAvatarProvider, type BotHome } from './worker/avatar'
 import { buildStatusBarUpdate } from './worker/status'
 import { candidateOrcaPaths, createOrcaRunner, CLI_TIMEOUT_MS } from './worker/cli'
+import {
+  detectWorkerLocale,
+  mapLocaleToLanguage,
+  normalizeLanguageSetting,
+  resolveLanguage
+} from './worker/i18n'
+import type {
+  JsonValue
+} from 'orca'
 import type {
   OfficeBot,
   OfficeItem,
@@ -164,7 +173,7 @@ interface WorkerContext {
   worker: Awaited<ReturnType<typeof mountWorker>>
   host: ReturnType<typeof mockHost>
   fake: ReturnType<typeof createFakeTimers>
-  collectCalls: Array<{ refreshIntervalSec: number; hideInactiveGroupsDays: number; now: number }>
+  collectCalls: Array<{ refreshIntervalSec: number; hideInactiveGroupsDays: number; now: number; language?: string }>
   runCalls: string[][]
   protocolUrls: string[]
   collect: (options: { refreshIntervalSec: number; hideInactiveGroupsDays: number; now: number }) => Promise<OfficeSnapshot>
@@ -173,12 +182,14 @@ interface WorkerContext {
 
 async function mountTestWorker(options: {
   snapshot?: OfficeSnapshot
-  collect?: (options: { refreshIntervalSec: number; hideInactiveGroupsDays: number; now: number }) => Promise<OfficeSnapshot>
+  collect?: (options: { refreshIntervalSec: number; hideInactiveGroupsDays: number; now: number; language?: string }) => Promise<OfficeSnapshot>
   runOrca?: (args: string[]) => Promise<unknown>
   readAvatar?: (botId: string) => Promise<{ found: boolean; botId: string; reason?: 'not_found' | 'too_large' | 'error'; dataUrl?: string; mimeType?: 'image/png'; bytes?: number }>
   debounceMs?: number
   openProtocolUrl?: (url: string) => Promise<void>
   sleep?: (ms: number) => Promise<void>
+  settings?: Record<string, JsonValue>
+  systemLocale?: string
 } = {}): Promise<WorkerContext> {
   const fake = createFakeTimers()
   const collectCalls: WorkerContext['collectCalls'] = []
@@ -188,7 +199,7 @@ async function mountTestWorker(options: {
   const collectImpl =
     options.collect ?? (async () => snapshot)
   const host = mockHost({
-    settings: { refreshIntervalSec: 10, hideInactiveGroupsDays: 7 }
+    settings: { refreshIntervalSec: 10, hideInactiveGroupsDays: 7, ...(options.settings ?? {}) }
   })
   const deps: Partial<OfficeDeps> = {
     collect: async (request) => {
@@ -208,7 +219,9 @@ async function mountTestWorker(options: {
       protocolUrls.push(url)
       if (options.openProtocolUrl) await options.openProtocolUrl(url)
     },
-    sleep: options.sleep ?? (async () => {})
+    sleep: options.sleep ?? (async () => {}),
+    // Keep existing Chinese default assertions deterministic regardless of host OS locale.
+    systemLocale: options.systemLocale ?? 'zh-CN'
   }
   main.setWorkerTestDeps(deps)
   const worker = await mountWorker(main, { host })
@@ -868,6 +881,156 @@ test('office.activity falls back to title match, honors empty session lists and 
     } finally {
       await empty.deactivate()
     }
+  } finally {
+    await ctx.deactivate()
+  }
+})
+
+const CJK_RE = /[\u3000-\u9fff\uff00-\uffef]/
+
+test('language helpers normalize settings and map auto locales', () => {
+  assert.equal(normalizeLanguageSetting('zh-CN'), 'zh-CN')
+  assert.equal(normalizeLanguageSetting('en'), 'en')
+  assert.equal(normalizeLanguageSetting('auto'), 'auto')
+  assert.equal(normalizeLanguageSetting('fr-FR'), 'auto')
+  assert.equal(normalizeLanguageSetting(undefined), 'auto')
+  assert.equal(mapLocaleToLanguage('zh-TW'), 'zh-CN')
+  assert.equal(mapLocaleToLanguage('zh_Hans_CN'), 'zh-CN')
+  assert.equal(mapLocaleToLanguage('zh'), 'zh-CN')
+  assert.equal(mapLocaleToLanguage('en-US'), 'en')
+  assert.equal(mapLocaleToLanguage('fr-FR'), 'en')
+  assert.equal(mapLocaleToLanguage(''), 'zh-CN')
+  assert.equal(mapLocaleToLanguage('', 'en'), 'en')
+  assert.equal(resolveLanguage('auto', 'zh-TW'), 'zh-CN')
+  assert.equal(resolveLanguage('auto', 'en-US'), 'en')
+  assert.equal(resolveLanguage('zh-CN', 'en-US'), 'zh-CN')
+  assert.equal(resolveLanguage('en', 'zh-CN'), 'en')
+  assert.equal(resolveLanguage('bogus', 'en-US'), 'en')
+  assert.equal(typeof detectWorkerLocale(), 'string')
+})
+
+test('worker language setting drives collector, status bar, commands and failure copy', async () => {
+  const cases: Array<{ settings: Record<string, JsonValue>; systemLocale: string; expected: 'en' | 'zh-CN' }> = [
+    { settings: { language: 'en' }, systemLocale: 'zh-CN', expected: 'en' },
+    { settings: { language: 'auto' }, systemLocale: 'en-US', expected: 'en' },
+    { settings: { language: 'auto' }, systemLocale: 'zh-TW', expected: 'zh-CN' },
+    { settings: { language: 'zh-CN' }, systemLocale: 'en-US', expected: 'zh-CN' }
+  ]
+  for (const item of cases) {
+    const snapshot = makeSnapshot({
+      language: item.expected,
+      rooms: [makeRoom({ title: 'Room-A', workingCount: 1 })],
+      bots: [makeBot({ status: 'working' }), makeBot({ id: 'b2', name: 'Bot-Two', status: 'idle' })],
+      totals: makeTotals({ bots: 2, working: 1, idle: 1 })
+    })
+    const ctx = await mountTestWorker({
+      snapshot,
+      settings: item.settings,
+      systemLocale: item.systemLocale
+    })
+    try {
+      await ctx.worker.request('office.snapshot', {})
+      await ctx.fake.flush()
+      const lastCall = ctx.collectCalls[ctx.collectCalls.length - 1]
+      assert.equal(lastCall.language, item.expected, JSON.stringify(item.settings))
+      const statusCalls = ctx.host.callsOf('statusBar.update') as Array<Record<string, unknown>>
+      const lastStatus = statusCalls[statusCalls.length - 1]
+      const refreshed = await ctx.worker.command('pixel-bot-office.refresh')
+      const opened = await ctx.worker.command('pixel-bot-office.open')
+      if (item.expected === 'en') {
+        assert.match(String(lastStatus.text), /working/)
+        assert.match(String(lastStatus.tooltip), /Pixel Office/)
+        assert.equal(CJK_RE.test(String(lastStatus.text) + String(lastStatus.tooltip)), false)
+        assert.match(String(refreshed), /Pixel Office refreshed/)
+        assert.match(String(opened), /Opened Pixel Office/)
+        assert.equal(CJK_RE.test(String(refreshed) + String(opened)), false)
+      } else {
+        assert.match(String(lastStatus.text), /干活/)
+        assert.match(String(lastStatus.tooltip), /像素办公室/)
+        assert.match(String(refreshed), /像素办公室已刷新/)
+        assert.match(String(opened), /已打开像素办公室/)
+      }
+    } finally {
+      await ctx.deactivate()
+    }
+  }
+
+  const failing = await mountTestWorker({
+    settings: { language: 'en' },
+    systemLocale: 'en-US',
+    collect: async () => {
+      throw new Error('collect-boom')
+    }
+  })
+  try {
+    const answer = await failing.worker.request('office.snapshot', { refresh: true })
+    assert.equal(answer.language, 'en')
+    assert.ok(answer.warnings.some((line) => line.includes('Collection failed: collect-boom')))
+    assert.equal(CJK_RE.test(JSON.stringify(answer.warnings)), false)
+  } finally {
+    await failing.deactivate()
+  }
+})
+
+test('office.activity and office.openChat localize explicit/configured language copy', async () => {
+  const agents = [
+    { orcaSessionId: 'work-1', workspace: 'Bot-One', title: 'Work', state: 'working', updatedAt: 200 }
+  ]
+  const entries = [
+    { kind: 'tool', name: 'execute', state: 'completed' },
+    { kind: 'tool', name: 'read_file', state: 'running' },
+    { kind: 'message', role: 'assistant', text: 'Done step' }
+  ]
+  const ctx = await mountTestWorker({
+    settings: { language: 'en' },
+    systemLocale: 'zh-CN',
+    runOrca: async (args) => {
+      if (args[0] === 'plugin' && args[1] === 'list') return { ok: true, result: { plugins: [] } }
+      if (args[0] === 'agent' && args[1] === 'list') return { ok: true, result: { agents } }
+      if (args[0] === 'agent' && args[1] === 'read') {
+        return { ok: true, result: { orcaSessionId: args[2], state: 'working', entries } }
+      }
+      return 'ok'
+    }
+  })
+  try {
+    const answer = await ctx.worker.request('office.activity', { botName: 'Bot-One', language: 'en' })
+    assert.equal(answer.ok, true)
+    assert.equal(answer.language, 'en')
+    const tools = answer.steps.filter((step) => step.kind === 'tool')
+    assert.deepEqual(tools[0], {
+      kind: 'tool',
+      toolName: 'execute',
+      toolState: 'completed',
+      toolLabel: 'Run command',
+      toolStateLabel: '✓ Completed'
+    })
+    assert.deepEqual(tools[1], {
+      kind: 'tool',
+      toolName: 'read_file',
+      toolState: 'running',
+      toolLabel: 'Read file',
+      toolStateLabel: '⏳ Running'
+    })
+    assert.equal(CJK_RE.test(JSON.stringify(answer)), false)
+
+    const badActivity = await ctx.worker.request('office.activity', { botName: '' })
+    assert.equal(badActivity.ok, false)
+    assert.match(badActivity.error || '', /must not be empty/)
+    assert.equal(CJK_RE.test(String(badActivity.error)), false)
+
+    const badChat = await ctx.worker.request('office.openChat', { botName: '', chatId: 'chat-1' })
+    assert.equal(badChat.ok, false)
+    assert.match(badChat.error || '', /must not be empty/)
+    assert.equal(CJK_RE.test(String(badChat.error)), false)
+
+    const zhAnswer = await ctx.worker.request('office.activity', {
+      botName: 'Bot-One',
+      language: 'zh-CN'
+    })
+    assert.equal(zhAnswer.language, 'zh-CN')
+    const zhTools = zhAnswer.steps.filter((step) => step.kind === 'tool')
+    assert.equal(zhTools[0].kind === 'tool' && zhTools[0].toolLabel, '执行命令')
   } finally {
     await ctx.deactivate()
   }

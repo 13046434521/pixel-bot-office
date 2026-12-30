@@ -31,6 +31,7 @@ export function createDefaultOfficeDeps(): OfficeDeps {
       ),
     runOrca,
     readAvatar: createAvatarProvider(),
-    timers: realTimers
+    timers: realTimers,
+    setLanguage: (language) => runner.setLanguage?.(language)
   }
 }

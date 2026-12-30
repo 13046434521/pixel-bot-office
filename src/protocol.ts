@@ -3,6 +3,12 @@
 
 export type BotWorkStatus = 'working' | 'needs_you' | 'waiting' | 'idle'
 
+/** UI languages the panel and worker render copy in. */
+export type UiLanguage = 'zh-CN' | 'en'
+
+/** Plugin setting values: explicit language, or `auto` (panel/worker environment locale). */
+export type LanguageSetting = 'auto' | 'zh-CN' | 'en'
+
 export interface OfficeWorktree {
   name: string
   repo: string
@@ -97,6 +103,8 @@ export interface OfficeSnapshot {
   generatedAt: number
   refreshIntervalSec: number
   hideInactiveGroupsDays: number
+  /** Language the worker rendered display copy in; older snapshots omit it (panel falls back). */
+  language?: UiLanguage
   rooms: OfficeRoom[]
   bots: OfficeBot[]
   items: OfficeItem[]
@@ -130,7 +138,14 @@ export interface ActivitySession {
  *  the panel renders it reversed so the newest action stays on top. */
 export type ActivityStep =
   | { kind: 'message'; label: string }
-  | { kind: 'tool'; toolName: string; toolState: string }
+  | {
+      kind: 'tool'
+      toolName: string
+      toolState: string
+      /** Pre-translated labels (present when the panel asked with an explicit `language`). */
+      toolLabel?: string
+      toolStateLabel?: string
+    }
 
 export interface ActivityResponse {
   ok: boolean
@@ -138,6 +153,8 @@ export interface ActivityResponse {
   sessionId: string
   state: string
   steps: ActivityStep[]
+  /** Language the worker rendered display copy in; older responses omit it. */
+  language?: UiLanguage
   error?: string
 }
 
@@ -145,13 +162,15 @@ export function emptySnapshot(
   now: number,
   refreshIntervalSec: number,
   hideInactiveGroupsDays: number,
-  warnings: string[] = []
+  warnings: string[] = [],
+  language: UiLanguage = 'zh-CN'
 ): OfficeSnapshot {
   return {
     version: 1,
     generatedAt: now,
     refreshIntervalSec,
     hideInactiveGroupsDays,
+    language,
     rooms: [],
     bots: [],
     items: [],
@@ -179,10 +198,13 @@ declare module 'orca' {
     /** Fetch one local avatar for a bot that has no packed thumbnail (bounded to <= 512 KB). */
     'office.avatar': { input: { botId: string }; output: AvatarResponse }
     /** Jump the Orca main window to a bot chat: `orca bot chats open <chatId> --bot <botName> --focus`. */
-    'office.openChat': { input: { botName: string; chatId: string; botId?: string }; output: OpenChatResponse }
+    'office.openChat': {
+      input: { botName: string; chatId: string; botId?: string; language?: UiLanguage }
+      output: OpenChatResponse
+    }
     /** Read the live execution stream of a bot session (agent list + agent read, newest-first at the panel). */
     'office.activity': {
-      input: { botName: string; sessionId?: string }
+      input: { botName: string; sessionId?: string; language?: UiLanguage }
       output: ActivityResponse
     }
   }
