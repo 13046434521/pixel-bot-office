@@ -1338,7 +1338,6 @@
       <button id="btn-refresh" class="ctrl-btn" type="button" title="立即触发一轮采集" data-i18n-title="controls.refreshTitle">🔄 立即刷新</button>
       <button id="btn-pause" class="ctrl-btn" type="button" title="暂停/继续接收实时快照" data-i18n-title="controls.pauseTitle">⏸ 暂停</button>
       <button id="btn-view" class="ctrl-btn" type="button" title="切换像素全景/紧凑列表" data-i18n-title="controls.viewTitle">🖼 像素全景</button>
-      <button id="btn-lang" class="ctrl-btn" type="button" title="切换语言（中文 / English）" data-i18n-title="controls.langTitle">🌐 EN</button>
     </div>
   </header>
 
@@ -1513,9 +1512,6 @@
       'controls.viewTitle': '切换像素全景/紧凑列表',
       'controls.viewPixel': '🖼 像素全景',
       'controls.viewCompact': '📋 紧凑列表',
-      'controls.langTitle': '切换语言（中文 / English）',
-      'controls.langToEn': '🌐 EN',
-      'controls.langToZh': '🌐 ZH',
       'sync.connecting': '连接中...',
       'sync.pausedPending': '已暂停 · 有新快照待继续',
       'sync.pausedClick': '已暂停 · 点击继续',
@@ -1660,9 +1656,6 @@
       'controls.viewTitle': 'Switch between pixel panorama and compact list',
       'controls.viewPixel': '🖼 Pixel view',
       'controls.viewCompact': '📋 Compact list',
-      'controls.langTitle': 'Switch language (English / Chinese)',
-      'controls.langToEn': '🌐 EN',
-      'controls.langToZh': '🌐 ZH',
       'sync.connecting': 'Connecting...',
       'sync.pausedPending': 'Paused · new snapshot waiting',
       'sync.pausedClick': 'Paused · click to resume',
@@ -1795,10 +1788,24 @@
   }
 
   var DOOR_HINT_KEY = 'pixel-bot-office.doorHintSeen'
-  var LANG_STORAGE_KEY = 'pixel-bot-office.language'
+  var VIEW_MODE_KEY = 'pixel-bot-office.viewMode'
 
-  function normalizeLanguageSetting(value) {
-    return value === 'zh-CN' || value === 'en' || value === 'auto' ? value : 'auto'
+  function readStoredViewMode() {
+    try {
+      if (typeof localStorage !== 'undefined' && localStorage) {
+        var value = localStorage.getItem(VIEW_MODE_KEY)
+        if (value === 'pixel' || value === 'compact') return value
+      }
+    } catch (error) {}
+    return 'auto'
+  }
+
+  function writeStoredViewMode(value) {
+    try {
+      if (typeof localStorage !== 'undefined' && localStorage) {
+        localStorage.setItem(VIEW_MODE_KEY, value)
+      }
+    } catch (error) {}
   }
 
   function mapLocaleToLanguage(locale, fallback) {
@@ -1822,9 +1829,7 @@
     return ''
   }
 
-  function resolvePanelLanguage(setting, locale) {
-    var normalized = normalizeLanguageSetting(setting)
-    if (normalized === 'zh-CN' || normalized === 'en') return normalized
+  function resolvePanelLanguage(locale) {
     return mapLocaleToLanguage(locale, 'zh-CN')
   }
 
@@ -1856,7 +1861,6 @@
     connectionError: '',
     refreshing: false,
     theme: 'light',
-    languageSetting: 'auto',
     uiLanguage: 'zh-CN',
     avatars: new Map(),
     avatarRequests: new Map()
@@ -2317,7 +2321,6 @@
     if (dom.btnView) {
       dom.btnView.textContent = state.effectiveView === 'pixel' ? t('controls.viewCompact') : t('controls.viewPixel')
     }
-    updateLanguageButton()
   }
 
   function updateFooter() {
@@ -2325,12 +2328,6 @@
     dom.footNote.textContent = state.snapshot
       ? t('footer.live', { time: fmtClock(state.snapshot.generatedAt) })
       : t('footer.waiting')
-  }
-
-  function updateLanguageButton() {
-    if (!dom.btnLang) return
-    dom.btnLang.textContent = state.uiLanguage === 'zh-CN' ? t('controls.langToEn') : t('controls.langToZh')
-    dom.btnLang.title = t('controls.langTitle')
   }
 
   function renderWarnings() {
@@ -2360,6 +2357,7 @@
       state.activeRoomKey = roomKey
       if (state.effectiveView === 'compact') {
         state.viewMode = 'pixel'
+        writeStoredViewMode(state.viewMode)
         state.effectiveView = computeEffectiveView()
       }
       renderDoorTabs()
@@ -3648,78 +3646,15 @@
       var ariaKey = ariaNodes[k].getAttribute('data-i18n-aria')
       if (ariaKey) ariaNodes[k].setAttribute('aria-label', t(ariaKey))
     }
-    updateLanguageButton()
   }
 
-  function applyLanguageState(setting) {
-    state.languageSetting = normalizeLanguageSetting(setting)
-    var next = resolvePanelLanguage(state.languageSetting, detectPanelLocale())
-    var changed = next !== state.uiLanguage
-    state.uiLanguage = next
+  function initUiLanguage() {
+    state.uiLanguage = resolvePanelLanguage(detectPanelLocale())
     if (typeof document !== 'undefined' && document) {
-      document.documentElement.lang = next
+      document.documentElement.lang = state.uiLanguage
       document.title = t('app.title')
     }
     applyStaticTexts()
-    return changed
-  }
-
-  function readStoredLanguage() {
-    try {
-      if (typeof localStorage !== 'undefined' && localStorage) {
-        return normalizeLanguageSetting(localStorage.getItem(LANG_STORAGE_KEY))
-      }
-    } catch (error) {}
-    return 'auto'
-  }
-
-  function writeStoredLanguage(value) {
-    try {
-      if (typeof localStorage !== 'undefined' && localStorage) {
-        localStorage.setItem(LANG_STORAGE_KEY, value)
-      }
-    } catch (error) {}
-  }
-
-  function rerenderForLanguage() {
-    applyStaticTexts()
-    sceneCache.sig = ''
-    compactCache.sig = ''
-    if (modalCache.node) teardownModal()
-    renderAll()
-  }
-
-  function loadLanguageSetting() {
-    var settingsApi = api && api.settings && typeof api.settings.get === 'function' ? api.settings : null
-    if (!settingsApi) {
-      var stored = readStoredLanguage()
-      return Promise.resolve(applyLanguageState(stored))
-    }
-    return settingsApi.get().then(function (values) {
-      var value = values && typeof values === 'object' ? values.language : undefined
-      return applyLanguageState(value === undefined ? 'auto' : value)
-    }).catch(function () {
-      return applyLanguageState(readStoredLanguage())
-    })
-  }
-
-  function setLanguageSetting(value) {
-    var normalized = normalizeLanguageSetting(value)
-    var settingsApi = api && api.settings && typeof api.settings.set === 'function' ? api.settings : null
-    var apply = function () {
-      var changed = applyLanguageState(normalized)
-      if (changed) rerenderForLanguage()
-      else updateLanguageButton()
-    }
-    if (settingsApi) {
-      return Promise.resolve(settingsApi.set('language', normalized)).then(apply).catch(function () {
-        writeStoredLanguage(normalized)
-        apply()
-      })
-    }
-    writeStoredLanguage(normalized)
-    apply()
-    return Promise.resolve()
   }
 
   function renderAll() {
@@ -3776,16 +3711,11 @@
     })
     dom.btnView.addEventListener('click', function () {
       state.viewMode = state.effectiveView === 'pixel' ? 'compact' : 'pixel'
+      writeStoredViewMode(state.viewMode)
       state.effectiveView = computeEffectiveView()
       renderView()
       updateIndicator()
     })
-    if (dom.btnLang) {
-      dom.btnLang.addEventListener('click', function () {
-        var target = state.uiLanguage === 'zh-CN' ? 'en' : 'zh-CN'
-        setLanguageSetting(target)
-      })
-    }
     if (dom.doorHintClose) {
       dom.doorHintClose.addEventListener('click', function (event) {
         if (event) {
@@ -3875,7 +3805,6 @@
     dom.btnRefresh = byId('btn-refresh')
     dom.btnPause = byId('btn-pause')
     dom.btnView = byId('btn-view')
-    dom.btnLang = byId('btn-lang')
     dom.warnBar = byId('warn-bar')
     dom.doorTabs = byId('door-tabs')
     dom.doorHint = byId('door-hint')
@@ -3888,8 +3817,8 @@
     dom.emptyState = byId('empty-state')
     dom.footNote = byId('foot-note')
 
-    state.uiLanguage = resolvePanelLanguage(state.languageSetting, detectPanelLocale())
-    applyLanguageState(state.languageSetting)
+    initUiLanguage()
+    state.viewMode = readStoredViewMode()
     if (dom.doorHint && readDoorHintSeen()) dom.doorHint.hidden = true
 
     bindControls()
@@ -3907,19 +3836,6 @@
       }
     }
 
-    if (api && api.settings && typeof api.settings.onDidChange === 'function') {
-      try {
-        api.settings.onDidChange(function (change) {
-          if (!change || change.key !== 'language') return
-          loadLanguageSetting().then(function (changed) {
-            if (changed) rerenderForLanguage()
-          })
-        })
-      } catch (error) {
-        // Settings listener is best-effort; the globe button still switches immediately.
-      }
-    }
-
     renderAll()
 
     if (!api) {
@@ -3927,10 +3843,6 @@
       renderAll()
       return
     }
-
-    loadLanguageSetting().then(function (changed) {
-      if (changed) rerenderForLanguage()
-    })
 
     // Instant first paint from the stored snapshot, then request a fresh one from the worker.
     Promise.resolve()

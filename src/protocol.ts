@@ -3,11 +3,8 @@
 
 export type BotWorkStatus = 'working' | 'needs_you' | 'waiting' | 'idle'
 
-/** UI languages the panel and worker render copy in. */
+/** UI languages the panel and worker render copy in (resolved once per load from the environment). */
 export type UiLanguage = 'zh-CN' | 'en'
-
-/** Plugin setting values: explicit language, or `auto` (panel/worker environment locale). */
-export type LanguageSetting = 'auto' | 'zh-CN' | 'en'
 
 export interface OfficeWorktree {
   name: string

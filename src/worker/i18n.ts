@@ -1,14 +1,8 @@
-// Worker-side i18n: language setting resolution plus every display string the worker renders
+// Worker-side i18n: automatic locale resolution plus every display string the worker renders
 // into snapshots, status bar items, activity steps and command results.
-import type { LanguageSetting, UiLanguage } from '../protocol'
+import type { UiLanguage } from '../protocol'
 
-export type { LanguageSetting, UiLanguage }
-
-export const DEFAULT_LANGUAGE_SETTING: LanguageSetting = 'auto'
-
-export function normalizeLanguageSetting(value: unknown): LanguageSetting {
-  return value === 'zh-CN' || value === 'en' || value === 'auto' ? value : DEFAULT_LANGUAGE_SETTING
-}
+export type { UiLanguage }
 
 /** zh* (zh, zh-CN, zh-TW, zh_Hans, ...) -> zh-CN, every other non-empty locale -> en. */
 export function mapLocaleToLanguage(locale: unknown, fallback: UiLanguage = 'zh-CN'): UiLanguage {
@@ -20,13 +14,7 @@ export function mapLocaleToLanguage(locale: unknown, fallback: UiLanguage = 'zh-
   return text === 'zh' || text.startsWith('zh-') ? 'zh-CN' : 'en'
 }
 
-export function resolveLanguage(
-  setting: unknown,
-  locale: unknown,
-  fallback: UiLanguage = 'zh-CN'
-): UiLanguage {
-  const normalized = normalizeLanguageSetting(setting)
-  if (normalized === 'zh-CN' || normalized === 'en') return normalized
+export function resolveLanguage(locale: unknown, fallback: UiLanguage = 'zh-CN'): UiLanguage {
   return mapLocaleToLanguage(locale, fallback)
 }
 

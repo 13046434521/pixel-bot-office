@@ -1,14 +1,9 @@
 // Worker controller: single-flight collection, timers/debounce, settings, handlers and commands.
 import type { OrcaWorkerApi } from 'orca/worker'
-import type { AvatarResponse, LanguageSetting, OfficeSnapshot, UiLanguage } from '../protocol'
+import type { AvatarResponse, OfficeSnapshot, UiLanguage } from '../protocol'
 import { emptySnapshot } from '../protocol'
 import { handleActivity, handleOpenChat } from './activity'
-import {
-  detectWorkerLocale,
-  msg,
-  normalizeLanguageSetting,
-  resolveLanguage
-} from './i18n'
+import { detectWorkerLocale, msg, resolveLanguage } from './i18n'
 import { buildStatusBarUpdate } from './status'
 
 export const DEFAULT_REFRESH_INTERVAL_SEC = 10
@@ -104,8 +99,13 @@ export function createOfficeController(orca: OrcaWorkerApi, deps: OfficeDeps): O
   let lastSnapshot: OfficeSnapshot | null = null
   let refreshIntervalSec = DEFAULT_REFRESH_INTERVAL_SEC
   let hideInactiveGroupsDays = DEFAULT_HIDE_INACTIVE_DAYS
-  let languageSetting: LanguageSetting = 'auto'
-  let uiLanguage: UiLanguage = resolveLanguage('auto', deps.systemLocale ?? detectWorkerLocale())
+  // Resolved once per worker load from the environment; never re-evaluated mid-run.
+  const uiLanguage: UiLanguage = resolveLanguage(deps.systemLocale ?? detectWorkerLocale())
+  try {
+    deps.setLanguage?.(uiLanguage)
+  } catch {
+    // Forwarding the display language to helpers must never break the worker.
+  }
   let intervalTimer: unknown = null
   let debounceTimer: unknown = null
   let inFlight: Promise<OfficeSnapshot> | null = null
@@ -144,13 +144,6 @@ export function createOfficeController(orca: OrcaWorkerApi, deps: OfficeDeps): O
         MIN_HIDE_INACTIVE_DAYS,
         MAX_HIDE_INACTIVE_DAYS
       )
-      languageSetting = normalizeLanguageSetting((record as Record<string, unknown>).language)
-      uiLanguage = resolveLanguage(languageSetting, deps.systemLocale ?? detectWorkerLocale())
-      try {
-        deps.setLanguage?.(uiLanguage)
-      } catch {
-        // Forwarding the display language to helpers must never break a refresh.
-      }
     } catch (error) {
       log(msg(uiLanguage, 'log.readSettings', { error: errorText(error) }))
     }
@@ -247,7 +240,7 @@ export function createOfficeController(orca: OrcaWorkerApi, deps: OfficeDeps): O
 
   const handleSettingsChange = async (key: string): Promise<void> => {
     if (disposed) return
-    if (key !== 'refreshIntervalSec' && key !== 'hideInactiveGroupsDays' && key !== 'language') return
+    if (key !== 'refreshIntervalSec' && key !== 'hideInactiveGroupsDays') return
     await loadSettings()
     if (disposed) return
     scheduleInterval()

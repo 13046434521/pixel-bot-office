@@ -7,7 +7,6 @@ import { candidateOrcaPaths, createOrcaRunner, CLI_TIMEOUT_MS } from './worker/c
 import {
   detectWorkerLocale,
   mapLocaleToLanguage,
-  normalizeLanguageSetting,
   resolveLanguage
 } from './worker/i18n'
 import type {
@@ -888,12 +887,7 @@ test('office.activity falls back to title match, honors empty session lists and 
 
 const CJK_RE = /[\u3000-\u9fff\uff00-\uffef]/
 
-test('language helpers normalize settings and map auto locales', () => {
-  assert.equal(normalizeLanguageSetting('zh-CN'), 'zh-CN')
-  assert.equal(normalizeLanguageSetting('en'), 'en')
-  assert.equal(normalizeLanguageSetting('auto'), 'auto')
-  assert.equal(normalizeLanguageSetting('fr-FR'), 'auto')
-  assert.equal(normalizeLanguageSetting(undefined), 'auto')
+test('language helpers map auto locales with zh-CN fallback', () => {
   assert.equal(mapLocaleToLanguage('zh-TW'), 'zh-CN')
   assert.equal(mapLocaleToLanguage('zh_Hans_CN'), 'zh-CN')
   assert.equal(mapLocaleToLanguage('zh'), 'zh-CN')
@@ -901,20 +895,27 @@ test('language helpers normalize settings and map auto locales', () => {
   assert.equal(mapLocaleToLanguage('fr-FR'), 'en')
   assert.equal(mapLocaleToLanguage(''), 'zh-CN')
   assert.equal(mapLocaleToLanguage('', 'en'), 'en')
-  assert.equal(resolveLanguage('auto', 'zh-TW'), 'zh-CN')
-  assert.equal(resolveLanguage('auto', 'en-US'), 'en')
-  assert.equal(resolveLanguage('zh-CN', 'en-US'), 'zh-CN')
-  assert.equal(resolveLanguage('en', 'zh-CN'), 'en')
-  assert.equal(resolveLanguage('bogus', 'en-US'), 'en')
+  assert.equal(resolveLanguage('zh-TW'), 'zh-CN')
+  assert.equal(resolveLanguage('en-US'), 'en')
+  assert.equal(resolveLanguage('fr-FR'), 'en')
+  assert.equal(resolveLanguage(''), 'zh-CN')
+  assert.equal(resolveLanguage('', 'en'), 'en')
   assert.equal(typeof detectWorkerLocale(), 'string')
 })
 
-test('worker language setting drives collector, status bar, commands and failure copy', async () => {
-  const cases: Array<{ settings: Record<string, JsonValue>; systemLocale: string; expected: 'en' | 'zh-CN' }> = [
-    { settings: { language: 'en' }, systemLocale: 'zh-CN', expected: 'en' },
-    { settings: { language: 'auto' }, systemLocale: 'en-US', expected: 'en' },
-    { settings: { language: 'auto' }, systemLocale: 'zh-TW', expected: 'zh-CN' },
-    { settings: { language: 'zh-CN' }, systemLocale: 'en-US', expected: 'zh-CN' }
+test('worker environment locale drives collector, status bar, commands and failure copy', async () => {
+  const cases: Array<{
+    settings?: Record<string, JsonValue>
+    systemLocale: string
+    expected: 'en' | 'zh-CN'
+  }> = [
+    { systemLocale: 'en-US', expected: 'en' },
+    { systemLocale: 'fr-FR', expected: 'en' },
+    { systemLocale: 'zh-TW', expected: 'zh-CN' },
+    { systemLocale: 'zh-CN', expected: 'zh-CN' },
+    { systemLocale: '', expected: 'zh-CN' },
+    // A stale/extra language setting must not override the environment locale.
+    { settings: { language: 'zh-CN' }, systemLocale: 'en-US', expected: 'en' }
   ]
   for (const item of cases) {
     const snapshot = makeSnapshot({
@@ -932,7 +933,7 @@ test('worker language setting drives collector, status bar, commands and failure
       await ctx.worker.request('office.snapshot', {})
       await ctx.fake.flush()
       const lastCall = ctx.collectCalls[ctx.collectCalls.length - 1]
-      assert.equal(lastCall.language, item.expected, JSON.stringify(item.settings))
+      assert.equal(lastCall.language, item.expected, item.systemLocale)
       const statusCalls = ctx.host.callsOf('statusBar.update') as Array<Record<string, unknown>>
       const lastStatus = statusCalls[statusCalls.length - 1]
       const refreshed = await ctx.worker.command('pixel-bot-office.refresh')
@@ -956,7 +957,6 @@ test('worker language setting drives collector, status bar, commands and failure
   }
 
   const failing = await mountTestWorker({
-    settings: { language: 'en' },
     systemLocale: 'en-US',
     collect: async () => {
       throw new Error('collect-boom')
@@ -982,8 +982,7 @@ test('office.activity and office.openChat localize explicit/configured language 
     { kind: 'message', role: 'assistant', text: 'Done step' }
   ]
   const ctx = await mountTestWorker({
-    settings: { language: 'en' },
-    systemLocale: 'zh-CN',
+    systemLocale: 'en-US',
     runOrca: async (args) => {
       if (args[0] === 'plugin' && args[1] === 'list') return { ok: true, result: { plugins: [] } }
       if (args[0] === 'agent' && args[1] === 'list') return { ok: true, result: { agents } }

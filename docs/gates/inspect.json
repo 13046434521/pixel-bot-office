@@ -1,8 +1,8 @@
 {
   "ok": true,
   "result": {
-    "path": "G:\\OrcaPlugins\\pixel-bot-office",
-    "file": "G:\\OrcaPlugins\\pixel-bot-office\\orca-plugin.json",
+    "path": "C:\\Users\\Administrator\\orca\\workspaces\\pixel-bot-office\\office-i18n",
+    "file": "C:\\Users\\Administrator\\orca\\workspaces\\pixel-bot-office\\office-i18n\\orca-plugin.json",
     "kind": "plugin",
     "valid": true,
     "errors": [],
@@ -73,8 +73,8 @@
         ]
       }
     },
-    "contentHash": "2a44084c56d8c4c2833064e949154e8a8c18e4bdde950ff04f14419ba09140e7",
-    "fileCount": 52,
-    "totalBytes": 1723305
+    "contentHash": "bc5d5cb2b5355b87616ba93092cf9a143ea765a01232a7ce4e33d61120502c1c",
+    "fileCount": 49,
+    "totalBytes": 1338440
   }
 }

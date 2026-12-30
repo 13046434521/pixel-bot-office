@@ -99,7 +99,7 @@ test('panel dictionaries cover every data-i18n/t() key and English copy has no C
   for (const match of code.matchAll(/:\s*'([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9_]+)+)'/g)) {
     if (KEY_RE.test(match[1])) referenced.add(match[1])
   }
-  assert.ok(referenced.size >= 120, `expected >= 120 referenced keys, got ${referenced.size}`)
+  assert.ok(referenced.size >= 110, `expected >= 110 referenced keys, got ${referenced.size}`)
   for (const key of referenced) {
     assert.equal(typeof zh[key], 'string', `zh-CN missing ${key}`)
     assert.equal(typeof en[key], 'string', `en missing ${key}`)
@@ -125,32 +125,54 @@ test('footer copy stays compact and door hint is first-visit only with dismiss p
   assert.equal(i18n['zh-CN']['footer.waiting'], '实时同步 · 等待 Worker 数据')
   assert.equal(i18n['zh-CN']['door.hint'], '点人弹小电视 📺 · 点绿黑板看规划 📋')
 
-  // Top controls stay present.
-  for (const id of ['btn-refresh', 'btn-pause', 'btn-view', 'btn-lang', 'door-hint', 'door-hint-close']) {
+  // Top controls stay present; no manual language switch button.
+  for (const id of ['btn-refresh', 'btn-pause', 'btn-view', 'door-hint', 'door-hint-close']) {
     assert.match(PANEL_HTML, new RegExp(`id="${id}"`))
   }
+  assert.equal(PANEL_HTML.includes('btn-lang'), false, 'manual language button must be removed')
   assert.match(PANEL_HTML, /data-i18n="door\.hint"/)
   assert.match(script, /var DOOR_HINT_KEY = 'pixel-bot-office\.doorHintSeen'/)
   assert.match(script, /localStorage\.setItem\(DOOR_HINT_KEY, '1'\)/)
   assert.match(script, /localStorage\.getItem\(DOOR_HINT_KEY\) === '1'/)
   assert.match(script, /function hideDoorHint\(\)/)
   assert.match(script, /function openModal\(modal\) \{\s*hideDoorHint\(\)/)
-  // Language switching wires settings change + globe button and updates relative time via t().
-  assert.match(script, /api\.settings\.onDidChange/)
-  assert.match(script, /setLanguageSetting\(target\)/)
+  // Language is resolved once per load from the environment; no runtime switch/listener/storage.
+  assert.match(script, /function initUiLanguage\(\) \{\s*state\.uiLanguage = resolvePanelLanguage\(detectPanelLocale\(\)\)/)
+  assert.equal(script.includes('pixel-bot-office.language'), false)
+  assert.equal(script.includes('settings.onDidChange'), false)
+  assert.equal(script.includes('rerenderForLanguage'), false)
+  assert.equal(script.includes('applyLanguageState'), false)
+  // Relative times and dynamic labels read the dictionary.
   assert.match(script, /t\('time\.secondsAgo'/)
   assert.match(script, /t\('scene\.roomBadge'/)
-  assert.match(script, /state\.uiLanguage = resolvePanelLanguage/)
 })
 
-test('manifest declares the language setting enum and keeps capabilities unchanged', () => {
-  const language = MANIFEST.contributes.settings.find((setting) => setting.key === 'language')
-  assert.ok(language, 'language setting missing')
-  assert.equal(language.type, 'string')
-  assert.equal(language.default, 'auto')
-  assert.deepEqual(language.enum, ['auto', 'zh-CN', 'en'])
-  assert.deepEqual(language.enumLabels, ['自动 / Auto', '简体中文', 'English'])
-  assert.ok(language.title.includes('语言') && language.title.includes('Language'))
+test('view mode persists manual pixel/compact choice and only falls back to auto when unset', () => {
+  const script = extractScript(PANEL_HTML)
+  assert.match(script, /var VIEW_MODE_KEY = 'pixel-bot-office\.viewMode'/)
+  assert.match(script, /function readStoredViewMode\(\)/)
+  assert.match(script, /function writeStoredViewMode\(value\)/)
+  assert.match(script, /localStorage\.getItem\(VIEW_MODE_KEY\)/)
+  assert.match(script, /localStorage\.setItem\(VIEW_MODE_KEY, value\)/)
+  assert.match(script, /state\.viewMode = readStoredViewMode\(\)/)
+  assert.match(
+    script,
+    /dom\.btnView\.addEventListener\('click', function \(\) \{\s*state\.viewMode = state\.effectiveView === 'pixel' \? 'compact' : 'pixel'\s*writeStoredViewMode\(state\.viewMode\)/
+  )
+  assert.match(script, /if \(state\.effectiveView === 'compact'\) \{\s*state\.viewMode = 'pixel'\s*writeStoredViewMode\(state\.viewMode\)/)
+  assert.match(script, /function computeEffectiveView\(\) \{\s*if \(state\.viewMode === 'pixel'\) return 'pixel'\s*if \(state\.viewMode === 'compact'\) return 'compact'/)
+  // Storage failures must be swallowed and leave the current in-memory choice usable.
+  assert.match(script, /function readStoredViewMode\(\) \{\s*try \{[\s\S]*?\} catch \(error\) \{\}\s*return 'auto'/)
+  assert.match(script, /function writeStoredViewMode\(value\) \{\s*try \{[\s\S]*?\} catch \(error\) \{\}\s*\}/)
+})
+
+test('manifest keeps capabilities and settings without a language item', () => {
+  const keys = MANIFEST.contributes.settings.map((setting) => setting.key)
+  assert.deepEqual(keys, ['refreshIntervalSec', 'hideInactiveGroupsDays'])
+  assert.equal(
+    MANIFEST.contributes.settings.some((setting) => setting.key === 'language'),
+    false
+  )
   assert.deepEqual(
     MANIFEST.capabilities.map((capability) => capability.kind),
     ['workspace:read', 'agent:read', 'settings:own', 'storage:own']

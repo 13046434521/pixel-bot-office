@@ -81,23 +81,6 @@
         "default": 7,
         "minimum": 1,
         "maximum": 90
-      },
-      {
-        "key": "language",
-        "title": "语言 / Language",
-        "description": "界面与状态文案语言；自动跟随面板/系统语言。/ UI and status copy language; Auto follows the panel/system language.",
-        "type": "string",
-        "default": "auto",
-        "enum": [
-          "auto",
-          "zh-CN",
-          "en"
-        ],
-        "enumLabels": [
-          "自动 / Auto",
-          "简体中文",
-          "English"
-        ]
       }
     ]
   },

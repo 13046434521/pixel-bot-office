@@ -1,8 +1,8 @@
 {
   "ok": true,
   "result": {
-    "path": "G:\\OrcaPlugins\\pixel-bot-office",
-    "file": "G:\\OrcaPlugins\\pixel-bot-office\\orca-plugin.json",
+    "path": "C:\\Users\\Administrator\\orca\\workspaces\\pixel-bot-office\\office-i18n",
+    "file": "C:\\Users\\Administrator\\orca\\workspaces\\pixel-bot-office\\office-i18n\\orca-plugin.json",
     "kind": "plugin",
     "valid": true,
     "errors": [],
