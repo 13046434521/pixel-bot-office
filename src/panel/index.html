@@ -770,6 +770,7 @@
   }
   .tv-act-step {
     display: flex;
+    flex-shrink: 0;
     align-items: baseline;
     gap: 5px;
     min-width: 0;
@@ -792,6 +793,7 @@
   }
   .tv-act-state-txt { font-size: 9px; font-weight: 800; color: #475569; flex-shrink: 0; }
   .tv-act-empty {
+    flex-shrink: 0;
     font-size: 10px;
     color: #64748b;
     border: 1px dashed #cbd5e1;
@@ -1497,7 +1499,7 @@
   var compactCache = { sig: '', cards: new Map(), emptyMsg: '' }
   var modalCache = { key: '', type: '', node: null, refs: null }
   var modalTimers = []
-  var actPoll = { timer: null, inFlight: false, botId: '', manual: false, sessionId: '', failed: false }
+  var actPoll = { timer: null, inFlight: false, botId: '', manual: false, sessionId: '', failed: false, stepsSig: '', selectSig: '' }
 
   var TOOL_LABELS = {
     execute: '执行命令',
@@ -2705,6 +2707,8 @@
     actPoll.manual = false
     actPoll.sessionId = ''
     actPoll.failed = false
+    actPoll.stepsSig = ''
+    actPoll.selectSig = ''
   }
 
   function scheduleActivity(bot, delay) {
@@ -2759,27 +2763,44 @@
   function renderActivity(refs, res) {
     var act = refs.act
     if (!act) return
+    var stateValue = res.state || 'unknown'
     var sessions = Array.isArray(res.sessions) ? res.sessions : []
-    clearNode(act.select)
-    for (var i = 0; i < sessions.length; i++) {
-      (function (session) {
-        var option = document.createElement('option')
-        option.value = session.sessionId
-        option.textContent = clip(session.title || session.sessionId, 40) + (session.state === 'working' ? '（干活中）' : '（已结束）')
-        act.select.appendChild(option)
-      })(sessions[i])
+    var selectSig = sessions.map(function (session) {
+      var st = session.sessionId === res.sessionId ? stateValue : session.state
+      return session.sessionId + '|' + session.title + '|' + st
+    }).join('\n')
+    if (selectSig !== actPoll.selectSig || act.select.options.length !== sessions.length) {
+      actPoll.selectSig = selectSig
+      var previousValue = act.select.value
+      clearNode(act.select)
+      for (var i = 0; i < sessions.length; i++) {
+        (function (session) {
+          var option = document.createElement('option')
+          option.value = session.sessionId
+          var st = session.sessionId === res.sessionId ? stateValue : session.state
+          option.textContent = clip(session.title || session.sessionId, 40) + (st === 'working' ? '（干活中）' : '（已结束）')
+          act.select.appendChild(option)
+        })(sessions[i])
+      }
+      if (!actPoll.manual && previousValue) act.select.value = previousValue
     }
     if (!actPoll.manual) {
       act.select.value = res.sessionId
       actPoll.sessionId = res.sessionId
     }
-    var stateValue = res.state || 'unknown'
     act.stateBadge.className = 'tv-act-state ' + (stateValue === 'working' ? 'working' : stateValue === 'done' ? 'done' : 'unknown')
     act.stateBadge.textContent = stateValue === 'working' ? '● 正在执行' : stateValue === 'done' ? '回合结束' : String(stateValue)
     act.note.hidden = !actPoll.failed
 
-    clearNode(act.list)
     var steps = Array.isArray(res.steps) ? res.steps : []
+    var stepsSig = (actPoll.failed ? 'failed|' : '') + steps.map(function (step) {
+      return step.kind + '|' + (step.toolName || '') + '|' + (step.toolState || '') + '|' + (step.label || '')
+    }).join('\n')
+    if (stepsSig === actPoll.stepsSig) return
+    actPoll.stepsSig = stepsSig
+
+    clearNode(act.list)
+    act.list.scrollTop = 0
     if (steps.length === 0) {
       act.list.appendChild(el('div', 'tv-act-empty', '暂无最近工具步骤或有效发言'))
       return
