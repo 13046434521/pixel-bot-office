@@ -27,7 +27,8 @@
 - 控制条：自动刷新脉冲指示灯（更新时间/距今秒数/异常提示）、立即刷新、暂停/继续、像素全景 / 紧凑列表切换（无手动语言切换按钮）。
 - 底栏：精简为 `实时同步 · 更新于 HH:MM`（英文 `Live · Updated HH:MM`）；采集间隔与隐藏不活跃群组天数留在插件设置说明中。
 - 门牌栏提示：`点人弹小电视 📺 · 点绿黑板看规划 📋` 仅首次访问显示，打开任意弹窗或点 × 关闭后通过 `localStorage`（`pixel-bot-office.doorHintSeen`）永久隐藏；`localStorage` 不可用时优雅降级为继续显示。
-- 多语言（zh-CN / en，纯自动匹配）：面板启动时一次性解析界面语言，优先 `orca.locale`，取不到用 `navigator.language`（再回退 `document.documentElement.lang`），zh*→`zh-CN`、其余→`en`、空值回退 `zh-CN`；一次加载内语言固定，不存在手动切换、设置项或运行中重判。Worker 用同一规则读取自身 `Intl` locale（空值回退 `zh-CN`）。快照带 `language` 字段，`office.activity` 在面板传 `language` 时返回预翻译 `toolLabel`/`toolStateLabel`，旧快照/旧响应缺字段时面板按自身字典回退；相对时间（`5 秒前` / `5s ago`）由本地时钟与字典渲染。
+- 多语言（zh-CN / en，纯自动匹配）：面板启动时一次性解析界面语言，优先 `orca.locale`，取不到用 `navigator.language`（再回退 `document.documentElement.lang`），zh*→`zh-CN`、其余→`en`、空值回退 `zh-CN`；一次加载内语言固定，不存在手动切换、设置项或运行中重判。Worker 用同一规则读取自身 `Intl` locale（空值回退 `zh-CN`）。快照带 `language` 字段，`office.activity` 在面板传 `language` 时返回预翻译 `toolLabel`/`toolStateLabel`，旧快照/旧响应缺字段时面板按自身字典回退；相对时间（`5 秒前` / `5s ago`）由本地时钟与字典渲染。面板/Worker 字典内不再保留 `中文 / English` 式双语混排（如 `私聊 / Home` 已拆成各语言独立文案，状态栏 tooltip 列表分隔符统一用 `·`）。
+- Manifest 本地化边界：Orca manifest schema 的 `name` / `description` / `panels[].title` / `commands[].title` / `statusBarItems[].text|tooltip` / `settings[].title|description` 都是单一字符串，没有 locale/i18n 字段；`contributes.languagePacks` 只翻译 Orca 自身界面 key，不覆盖插件贡献标题；运行时 API 也无更新面板 tab/命令/设置标题的方法（仅状态栏可用 `statusBar.update` 动态更新）。因此 `orca-plugin.json` 中的静态标题当前仍是中英双语单字符串，待 owner 拍板选择单一语言后再改（不擅自丢弃中文或英文）。
 - 主题与自适应：使用 `--orca-*` 主题变量并监听 `orca.on('theme', ...)`；从未手动选过视图时根容器窄于 520px 自动切到紧凑列表，手动切换「像素全景 / 紧凑列表」后写入 `localStorage`（`pixel-bot-office.viewMode`），重载/重开/resize 均保留用户选择（存储不可用时优雅降级）；无横向溢出。
 - 实屏截图样例（`docs/screenshots/`）：`office-zh-light.png`、`office-en-light.png`、`office-en-compact.png`（英文紧凑列表，长文案截断/换行正常）。
 - 头像加载顺序：`assets/avatars/<botId>.png` → `office.avatar` 单张请求（内存缓存）→ 内置像素机器人 SVG 降级。
@@ -64,7 +65,7 @@ orca plugin check . --json
 - `src/collector.test.ts`：动态群组发现（≥2 Bot 共享 title）、单兵归类、状态聚合、`needs_you`/`waiting`/`working` 优先级与 3 行黑板、长期不活跃群组过滤、局部子命令失败降级、XSS 文本原样透传、无硬编码、并发 ≤4、CLI argv 安全与快照体积（< 30KB 目标且 < 256KiB 红线）。
 - `src/worker.test.ts`：`mountWorker` 下 `office.snapshot` / `office.refresh` / `office.avatar`（未找到与超限）、`office.openChat`（argv 断言、非法参数拒调 CLI、错误可读返回）、`office.activity`（会话筛选与 working 优先、tool/message 映射、指定 sessionId、空列表不读、读失败降级）、事件 0.4s 防抖、单飞防重入、状态栏 ≤64 字符与 tone 分级、`office.snapshot` 序列化 < 256KiB 且无头像 base64、命令 `open` 插件 key 发现与回退、`deactivate()` 清理定时器与订阅、CLI 路径优先级与 8s 超时。
 - `src/panel-static.test.ts`：HTML 面板沙箱红线（无外链 / 无 `100vh` / 无 `innerHTML` / 无 `console`）、脚本可解析、打包头像均为 128×128 PNG。
-- `src/i18n.test.ts`：面板 `data-i18n`/`t()` 引用 key 在 `zh-CN` 与 `en` 字典中全覆盖且非空、英文文案无 CJK、全量 key 集合一致、底栏精简与门牌提示/viewMode 持久化逻辑、无手动切换按钮/语言设置/运行中重判、manifest 设置与权限清单不变；worker 语言 locale 映射、英文快照/activity 输出无残留中文。
+- `src/i18n.test.ts`：面板 `data-i18n`/`t()` 引用 key 在 `zh-CN` 与 `en` 字典中全覆盖且非空、英文文案无 CJK、面板/worker 无 `中文 / English` slash 混排、全量 key 集合一致、底栏精简与门牌提示/viewMode 持久化逻辑、无手动切换按钮/语言设置/运行中重判、manifest 设置与权限清单不变；worker 语言 locale 映射、英文快照/activity 输出无残留中文。
 
 ## 装入与验收（需老板确认权限后执行）
 

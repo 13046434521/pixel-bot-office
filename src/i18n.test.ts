@@ -84,6 +84,13 @@ function loadPanelDictionary(): Record<string, Record<string, string>> {
   return evaluate()
 }
 
+function loadWorkerMessages(): Record<string, Record<string, string>> {
+  const source = readFileSync(join(SRC_DIR, 'worker', 'i18n.ts'), { encoding: 'utf8' })
+  const literal = extractObjectLiteral(source, 'const MESSAGES')
+  const evaluate = new Function(`return (${literal})`) as () => Record<string, Record<string, string>>
+  return evaluate()
+}
+
 test('panel dictionaries cover every data-i18n/t() key and English copy has no CJK', () => {
   const script = extractScript(PANEL_HTML)
   const i18n = loadPanelDictionary()
@@ -112,6 +119,22 @@ test('panel dictionaries cover every data-i18n/t() key and English copy has no C
   for (const [key, value] of Object.entries(en)) {
     assert.ok(value.trim().length > 0, `en empty ${key}`)
     assert.equal(CJK_OR_FULLWIDTH_RE.test(value), false, `en copy for ${key} still has CJK: ${value}`)
+  }
+})
+
+test('panel and worker locale copy has no mixed Chinese/English slash labels', () => {
+  const tables = [
+    ['panel', loadPanelDictionary()],
+    ['worker', loadWorkerMessages()]
+  ] as const
+  const mixedSlash = /[\u4e00-\u9fff]\s*\/\s*[A-Za-z]|[A-Za-z]\s*\/\s*[\u4e00-\u9fff]/
+  for (const [source, table] of tables) {
+    for (const [language, copy] of Object.entries(table)) {
+      for (const [key, value] of Object.entries(copy)) {
+        assert.equal(mixedSlash.test(value), false, `${source} ${language} ${key} mixes languages: ${value}`)
+        assert.equal(value.includes(' / '), false, `${source} ${language} ${key} still has a slash pair: ${value}`)
+      }
+    }
   }
 })
 
@@ -177,5 +200,5 @@ test('manifest keeps capabilities and settings without a language item', () => {
     MANIFEST.capabilities.map((capability) => capability.kind),
     ['workspace:read', 'agent:read', 'settings:own', 'storage:own']
   )
-  assert.match(MANIFEST.name, /Pixel Office/)
+  assert.ok(MANIFEST.name.trim().length > 0)
 })

@@ -98,7 +98,7 @@ const MESSAGES: Record<UiLanguage, Record<string, string>> = {
     'statusBar.officeBots': '像素办公室 · {bots} 位 Bot',
     'statusBar.officeEmpty': '像素办公室 · 暂无数据',
     'statusBar.warnCount': ' · ⚠{count}',
-    'statusBar.tooltip': '像素办公室 · {rooms} 房间 / {bots} Bot · {working} 干活 · 待拍板 {needsYou} · 等待 {waiting}',
+    'statusBar.tooltip': '像素办公室 · {rooms} 房间 · {bots} Bot · {working} 干活 · 待拍板 {needsYou} · 等待 {waiting}',
     'statusBar.issues': ' · ⚠ 异常({count})：{details}',
     'statusBar.issueJoin': '；',
 
@@ -192,7 +192,7 @@ const MESSAGES: Record<UiLanguage, Record<string, string>> = {
     'statusBar.officeBots': 'Pixel Office · {bots} bots',
     'statusBar.officeEmpty': 'Pixel Office · No data',
     'statusBar.warnCount': ' · ⚠{count}',
-    'statusBar.tooltip': 'Pixel Office · {rooms} rooms / {bots} bots · {working} working · Needs you {needsYou} · Waiting {waiting}',
+    'statusBar.tooltip': 'Pixel Office · {rooms} rooms · {bots} bots · {working} working · Needs you {needsYou} · Waiting {waiting}',
     'statusBar.issues': ' · ⚠ Issues({count}): {details}',
     'statusBar.issueJoin': '; ',
 
