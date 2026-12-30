@@ -1,9 +1,16 @@
 {
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
   "manifestVersion": 2,
   "id": "pixel-bot-office",
+  "publisher": "13046434521",
   "name": "Pixel Office",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Live auto-refreshing Pixel Office board: dynamically discovers groups, bots, tasks and workspaces, with a status bar item and a side panel. The panel UI automatically follows English and Chinese.",
+  "author": {
+    "name": "13046434521"
+  },
+  "repository": "https://github.com/13046434521/pixel-bot-office",
+  "license": "MIT",
   "engines": {
     "orca": ">=1.4.300"
   },
@@ -84,6 +91,18 @@
       }
     ]
   },
+  "cover": {
+    "path": "docs/cover.png",
+    "alt": "Pixel Office panel: warm pixel-art office with group rooms, bot status desks and a green planning blackboard"
+  },
+  "screenshots": [
+    {
+      "path": "docs/screenshots/office-zh-light.png",
+      "alt": "Pixel Office panel in Chinese and light theme, showing group rooms, bot status desks, the green blackboard and the owner door",
+      "caption": "Live Pixel Office panel (Chinese, light theme)",
+      "theme": "light"
+    }
+  ],
   "capabilities": [
     {
       "kind": "workspace:read"
