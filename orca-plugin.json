@@ -3,7 +3,7 @@
   "manifestVersion": 2,
   "id": "pixel-bot-office",
   "name": "Pixel Office",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Live auto-refreshing Pixel Office board: dynamically discovers groups, bots, tasks and workspaces, with a status bar item and a side panel. The panel UI automatically follows English and Chinese.",
   "author": {
     "name": "13046434521"
@@ -99,6 +99,36 @@
       "path": "docs/screenshots/office-zh-light.png",
       "alt": "Pixel Office panel in Chinese and light theme, showing group rooms, bot status desks, the green blackboard and the owner door",
       "caption": "Live Pixel Office panel (Chinese, light theme)",
+      "theme": "light"
+    },
+    {
+      "path": "docs/screenshots/office-zh-dark.png",
+      "alt": "Pixel Office panel in Chinese and dark theme, showing group rooms, bot status desks, the green blackboard and the owner door",
+      "caption": "Live Pixel Office panel (Chinese, dark theme)",
+      "theme": "dark"
+    },
+    {
+      "path": "docs/screenshots/office-en-light.png",
+      "alt": "Pixel Office panel in English and light theme, showing group rooms, bot status desks, the green blackboard and the owner door",
+      "caption": "Live Pixel Office panel (English, light theme)",
+      "theme": "light"
+    },
+    {
+      "path": "docs/screenshots/office-en-compact.png",
+      "alt": "Compact list view in English, with each room showing its blackboard summary and member rows with status and specialty",
+      "caption": "Compact list view (English)",
+      "theme": "light"
+    },
+    {
+      "path": "docs/screenshots/office-zh-profile.png",
+      "alt": "Bot profile CRT card in Chinese, showing active tasks, recent workspace and live activity stream with session selector and tool steps",
+      "caption": "Bot profile card and live activity stream (Chinese)",
+      "theme": "light"
+    },
+    {
+      "path": "docs/screenshots/office-zh-board.png",
+      "alt": "Full green blackboard task board in Chinese for Solo Studio, with three active tasks, status pills and the six-bot roster",
+      "caption": "Blackboard task board and roster (Chinese)",
       "theme": "light"
     }
   ],

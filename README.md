@@ -6,7 +6,19 @@ An open-source Orca plugin that turns your multi-agent workspace into a living p
 
 一个实时自动刷新的 Orca 像素办公室看板插件：自动发现群组、Bot、任务与工作区，用暖色像素办公室呈现每个 Bot 的工作状态，并在左下角状态栏常驻入口。所有数据动态采集，不硬编码任何 Bot、群组或任务。
 
-![Pixel Office panel](docs/screenshots/office-zh-light.png)
+## Screenshots / 截图
+
+| Light (Chinese) | Dark (Chinese) |
+| --- | --- |
+| ![Pixel Office panel in Chinese, light theme](docs/screenshots/office-zh-light.png) | ![Pixel Office panel in Chinese, dark theme](docs/screenshots/office-zh-dark.png) |
+
+| Pixel office (English) | Compact list (English) |
+| --- | --- |
+| ![Pixel Office panel in English, light theme](docs/screenshots/office-en-light.png) | ![Compact list view in English](docs/screenshots/office-en-compact.png) |
+
+| Bot profile card and live activity | Blackboard task board |
+| --- | --- |
+| ![Bot profile card with live activity stream in Chinese](docs/screenshots/office-zh-profile.png) | ![Blackboard task board and roster in Chinese](docs/screenshots/office-zh-board.png) |
 
 ## Features / 功能亮点
 
